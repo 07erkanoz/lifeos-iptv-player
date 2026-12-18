@@ -4,7 +4,7 @@ import 'package:drift/drift.dart';
 // `show debugPrint` only, because `package:flutter/foundation.dart`
 // re-exports its own `Category` annotation which collides with our
 // generated drift `Category` row class.
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/foundation.dart' show compute, debugPrint;
 import 'package:lifeostv/data/services/catalog_search_ranker.dart';
 import 'package:lifeostv/data/datasources/local/database.dart';
 import 'package:lifeostv/data/models/search_intent.dart';
@@ -14,6 +14,7 @@ import 'package:lifeostv/presentation/state/settings_provider.dart';
 import 'package:lifeostv/utils/content_language.dart';
 import 'package:lifeostv/utils/genre_catalog.dart';
 import 'package:lifeostv/utils/search_normalizer.dart';
+import 'package:lifeostv/utils/work_identity.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -187,7 +188,11 @@ class ContentRepository {
     return CustomExpression<bool>(
       "$sqlGenreFunction($category"
       "COALESCE(channels.genre, '') || ' ' || "
-      "COALESCE(content_enrichment.genres, ''), '$genreId') = 1",
+      "COALESCE(content_enrichment.genres, '') || ' ' || "
+      // Shared AI knowledge for the work (canonical ids, any account).
+      "COALESCE((SELECT genre_ids FROM work_enrichment "
+      "WHERE work_enrichment.work_key = channels.work_key), ''), "
+      "'$genreId') = 1",
     );
   }
 
@@ -989,6 +994,176 @@ class ContentRepository {
       // during the first-launch browse (the "toparlanması uzun sürüyor").
       await Future<void>.delayed(const Duration(milliseconds: 400));
     }
+  }
+
+  /// One-time backfill of `channels.work_key` for rows synced before v31
+  /// (new rows get it from sync). Off the UI isolate, chunked, idempotent.
+  Future<void> refreshWorkKeys({bool Function()? shouldPause}) async {
+    const chunkSize = 2000;
+    var guard = 0;
+    while (guard++ < 1000) {
+      if (shouldPause?.call() ?? false) return;
+      final rows =
+          await (_db.select(_db.channels)
+                ..where(
+                  (t) =>
+                      t.workKey.isNull() &
+                      t.type.isIn(const ['movie', 'series']),
+                )
+                ..limit(chunkSize))
+              .get();
+      if (rows.isEmpty) break;
+      final input = [
+        for (final r in rows) (name: r.name, type: r.type, year: r.year),
+      ];
+      final keys = await compute(_workKeysFor, input);
+      if (shouldPause?.call() ?? false) return;
+      await _db.accountBatch((b) {
+        for (var i = 0; i < rows.length; i++) {
+          final ch = rows[i];
+          b.update(
+            _db.channels,
+            // '' marks "no usable key" so the row isn't rescanned forever.
+            ChannelsCompanion(workKey: Value(keys[i] ?? '')),
+            where: (t) =>
+                t.accountId.equals(ch.accountId) &
+                t.streamId.equals(ch.streamId) &
+                t.type.equals(ch.type) &
+                t.workKey.isNull(),
+          );
+        }
+      });
+      if (rows.length < chunkSize) break;
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    }
+  }
+
+  /// Works of this account without AI knowledge yet, newest first and
+  /// kept-language titles before foreign-tagged ones.
+  Future<List<PendingWork>> pendingWorks({
+    required int limit,
+    Set<String> languages = const {},
+  }) async {
+    final langs = languages
+        .where((c) => RegExp(r'^[a-z]{2}$').hasMatch(c))
+        .map((c) => "'$c'")
+        .join(',');
+    final rows = await _db.customSelect(
+      'SELECT channels.work_key AS k, channels.type AS t, '
+      'MIN(channels.name) AS n, MAX(channels.year) AS y, '
+      'MAX(channels.genre) AS g, MAX(channels.director) AS d, '
+      'MAX(channels.cast) AS c, MAX(categories.name) AS cat, '
+      'MAX(CASE WHEN $sqlLanguageFunction(channels.name, categories.name) '
+      "IN (''${langs.isEmpty ? '' : ',$langs'}) THEN 1 ELSE 0 END) AS kept, "
+      'MAX(CAST(channels.added AS INTEGER)) AS a '
+      'FROM channels LEFT JOIN categories ON categories.id = channels.category_id '
+      'AND categories.type = channels.type '
+      'AND categories.account_id = channels.account_id '
+      "WHERE channels.account_id = ? AND channels.type IN ('movie','series') "
+      "AND channels.work_key IS NOT NULL AND channels.work_key != '' "
+      // Works the model didn't know (confidence 0) are asked again after
+      // 30 days — newer models learn recent releases.
+      'AND NOT EXISTS (SELECT 1 FROM work_enrichment w '
+      'WHERE w.work_key = channels.work_key AND (w.confidence > 0 '
+      'OR w.user_edited = 1 OR w.updated_at > ?)) '
+      'GROUP BY channels.work_key ORDER BY kept DESC, a DESC LIMIT ?',
+      variables: [
+        Variable.withInt(_db.accountScope ?? 0),
+        Variable.withInt(
+          DateTime.now()
+                  .subtract(const Duration(days: 30))
+                  .millisecondsSinceEpoch ~/
+              1000,
+        ),
+        Variable.withInt(limit),
+      ],
+      readsFrom: {_db.channels, _db.categories, _db.workEnrichment},
+    ).get();
+    return [
+      for (final r in rows)
+        PendingWork(
+          workKey: r.read<String>('k'),
+          type: r.read<String>('t'),
+          name: r.read<String>('n'),
+          year: r.readNullable<String>('y'),
+          genre: r.readNullable<String>('g'),
+          director: r.readNullable<String>('d'),
+          cast: r.readNullable<String>('c'),
+          category: r.readNullable<String>('cat'),
+        ),
+    ];
+  }
+
+  /// Stores AI knowledge for works and mirrors it into the account's
+  /// per-stream `content_enrichment` rows (which the dashboard, mood rail
+  /// and genre filter already read). A work the user edited by hand is
+  /// never overwritten; a mirror only fills streams whose genres are empty.
+  Future<void> storeWorkKnowledge(
+    List<WorkEnrichmentCompanion> works,
+    List<WorkMirror> mirrors,
+  ) async {
+    if (works.isEmpty) return;
+    final scope = _db.accountScope;
+    await _db.transaction(() async {
+      for (final w in works) {
+        await _db.into(_db.workEnrichment).insert(
+          w,
+          onConflict: DoUpdate(
+            (_) => w,
+            where: (old) => old.userEdited.equals(false),
+          ),
+        );
+      }
+      if (scope == null) return;
+      final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      for (final m in mirrors) {
+        await _db.customInsert(
+          'INSERT INTO content_enrichment (stream_id, type, account_id, '
+          'genres, year, mood_tags, themes, content_warnings, age_rating, '
+          'confidence, source, updated_at) '
+          'SELECT stream_id, type, account_id, ?, ?, ?, ?, ?, ?, ?, ?, ? '
+          'FROM channels WHERE account_id = ? AND work_key = ? '
+          'ON CONFLICT (stream_id, type, account_id) DO UPDATE SET '
+          'genres = excluded.genres, year = COALESCE(content_enrichment.year, '
+          'excluded.year), mood_tags = excluded.mood_tags, '
+          'themes = excluded.themes, '
+          'content_warnings = excluded.content_warnings, '
+          'age_rating = excluded.age_rating, '
+          'confidence = excluded.confidence, source = excluded.source, '
+          'updated_at = excluded.updated_at '
+          "WHERE content_enrichment.genres IS NULL "
+          "OR content_enrichment.genres = ''",
+          variables: [
+            Variable(m.genres),
+            Variable(m.year),
+            Variable(m.moods),
+            Variable(m.themes),
+            Variable(m.warnings),
+            Variable(m.ageRating),
+            Variable(m.confidence),
+            const Variable('work'),
+            Variable.withInt(now),
+            Variable.withInt(scope),
+            Variable.withString(m.workKey),
+          ],
+          updates: {_db.contentEnrichment},
+        );
+      }
+    });
+  }
+
+  /// (enriched works, all works) of this account — for the progress card.
+  Future<({int done, int total})> workEnrichmentCounts() async {
+    final r = await _db.customSelect(
+      'SELECT COUNT(DISTINCT channels.work_key) AS total, '
+      'COUNT(DISTINCT w.work_key) AS done FROM channels '
+      'LEFT JOIN work_enrichment w ON w.work_key = channels.work_key '
+      "WHERE channels.account_id = ? AND channels.type IN ('movie','series') "
+      "AND channels.work_key IS NOT NULL AND channels.work_key != ''",
+      variables: [Variable.withInt(_db.accountScope ?? 0)],
+      readsFrom: {_db.channels, _db.workEnrichment},
+    ).getSingle();
+    return (done: r.read<int>('done'), total: r.read<int>('total'));
   }
 
   /// Canonical English ↔ Turkish bilingual genre synonyms.
@@ -1832,3 +2007,52 @@ ContentRepository contentRepository(Ref ref) {
     autoHideAdult: () => autoHideAdult,
   );
 }
+
+
+/// A work that still needs AI knowledge, with what the provider knows.
+/// Per-stream projection of one work's knowledge (see [storeWorkKnowledge]).
+class WorkMirror {
+  const WorkMirror({
+    required this.workKey,
+    this.genres,
+    this.year,
+    this.moods,
+    this.themes,
+    this.warnings,
+    this.ageRating,
+    this.confidence,
+  });
+  final String workKey;
+  final String? genres;
+  final int? year;
+  final String? moods;
+  final String? themes;
+  final String? warnings;
+  final String? ageRating;
+  final double? confidence;
+}
+
+class PendingWork {
+  const PendingWork({
+    required this.workKey,
+    required this.type,
+    required this.name,
+    this.year,
+    this.genre,
+    this.director,
+    this.cast,
+    this.category,
+  });
+  final String workKey;
+  final String type;
+  final String name;
+  final String? year;
+  final String? genre;
+  final String? director;
+  final String? cast;
+  final String? category;
+}
+
+List<String?> _workKeysFor(List<({String name, String type, String? year})> rows) => [
+  for (final r in rows) workKeyFor(name: r.name, type: r.type, year: r.year),
+];

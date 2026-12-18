@@ -1,4 +1,4 @@
-- Trailers open the right film or series: the name is cleaned of "[DE]", "(2021)", "4K" and the like before searching, results are scored, and videos that don't name the title, reviews and reactions are skipped. "Local title - Original title" names search with the original title.
-- The genre filter works: genres are also read from category names ("ACTION & ADVENTURE", "HORROR [DE]") and the same genre in different languages is merged (Dram / Drama / Drame). In "All movies" the filter covers the whole catalogue.
-- "All movies", "All series" and the home screen show only content in the chosen languages; titles tagged [DE], [FR] and so on stay in their categories. More languages can be added in Settings → Categories → Content languages.
-- Update check in Settings → About: on Android and Windows a new version is downloaded, verified and installed. At start-up the app says when a new version is out.
+- New: Settings → AI → Catalogue knowledge. The selected model (Gemini, or the Claude, Codex or Antigravity CLI on desktop) works out each film and series' genres, mood, franchise, content warnings, age rating and a short summary. Start/stop, progress and time left are shown; it waits while something is playing.
+- All copies of the same title (4K, [TR], [DE]…) share one record, so what is learned once applies to every copy and account. The genre filter uses it too.
+- The model doesn't make things up for titles it doesn't know; those are asked again after 30 days.
+- Trailer search no longer drops title words such as "New York" or "It Follows" as if they were tags.

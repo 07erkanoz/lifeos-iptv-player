@@ -8,13 +8,26 @@
 /// is plausibly a trailer) is accepted.
 library;
 
+/// Tags that are never real title words.
 const _qualityTokens = {
-  '4k', 'uhd', 'fhd', 'hd', 'sd', 'hdr', 'hevc', 'h265', 'x265', '1080p',
-  '720p', '2160p', 'multi', 'multisub', 'dual', 'altyazili', 'altyazılı',
-  'dublaj', 'turkce', 'türkçe', 'tr', 'en', 'de', 'fr', 'es', 'it', 'nl',
-  'ar', 'ru', 'pl', 'vostfr', 'vf', 'sub', 'subbed', 'dubbed', 'web',
-  'webrip', 'webdl', 'bluray', 'brrip', 'dvdrip', 'imax', 'yeni', 'new',
+  '4k', 'hevc', 'h265', 'x265', '1080p', '720p', '2160p', 'multisub',
+  'altyazili', 'altyazılı', 'dublaj', 'turkce', 'türkçe', 'vostfr', 'webrip',
+  'webdl', 'bluray', 'brrip', 'dvdrip',
 };
+
+/// Tags that are also ordinary words ("New York", "It Follows", "Sub
+/// Rosa"): dropped only when written as a tag, in capitals ("NEW", "IT").
+const _capsOnlyTokens = {
+  'uhd', 'fhd', 'hd', 'sd', 'hdr', 'multi', 'dual', 'tr', 'en', 'de', 'fr',
+  'es', 'it', 'nl', 'ar', 'ru', 'pl', 'vf', 'sub', 'subbed', 'dubbed', 'web',
+  'imax', 'yeni', 'new',
+};
+
+bool _isTagWord(String w) {
+  final key = _fold(w).replaceAll(RegExp(r'[^a-z0-9]'), '');
+  if (_qualityTokens.contains(key)) return true;
+  return _capsOnlyTokens.contains(key) && w == w.toUpperCase();
+}
 
 /// Removes year, language/quality tags, provider prefixes and dot
 /// separators. Keeps both halves of bilingual "Türkçe - Original" names.
@@ -32,7 +45,7 @@ String cleanTrailerTitle(String raw) {
   final words = s
       .split(RegExp(r'\s+'))
       .where((w) => w.isNotEmpty)
-      .where((w) => !_qualityTokens.contains(_fold(w).replaceAll(RegExp(r'[^a-z0-9]'), '')))
+      .where((w) => !_isTagWord(w))
       .toList();
   s = words.join(' ');
   s = s.replaceAll(RegExp(r'^[\s\-:|]+|[\s\-:|]+$'), '');

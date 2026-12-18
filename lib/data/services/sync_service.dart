@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:lifeostv/utils/work_identity.dart';
 import 'sync_budget.dart';
 import 'm3u_identity.dart';
 import 'sync_coordinator.dart';
@@ -315,6 +316,15 @@ class SyncService {
         ChannelsCompanion.insert(
           streamId: sid,
           searchText: const Value(null),
+          // Work identity travels with the row, so AI knowledge keyed by
+          // it stays attached across re-syncs without a re-scan.
+          workKey: Value(
+            workKeyFor(
+              name: item['name']?.toString() ?? '',
+              type: type,
+              year: item['year']?.toString(),
+            ),
+          ),
           name: item['name']?.toString() ?? 'Unknown',
           type: type,
           categoryId: item['category_id']?.toString() ?? '0',
@@ -556,6 +566,9 @@ class SyncService {
             final row = ChannelsCompanion.insert(
               streamId: identity.streamId,
               searchText: const Value(null),
+              workKey: Value(
+                workKeyFor(name: channel.name, type: identity.type),
+              ),
               name: channel.name,
               type: identity.type,
               categoryId: entry.groupTitle ?? 'Diğer',

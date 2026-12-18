@@ -101,6 +101,10 @@ class Channels extends Table with AccountScopedTable {
   // search filters in SQL via LIKE instead of re-normalising thousands of
   // rows on the UI isolate per keystroke. Null until indexed.
   TextColumn get searchText => text().nullable()();
+  // Provider-independent work identity (utils/work_identity.dart):
+  // "movie|training day|2001". Keys AI knowledge in [WorkEnrichment].
+  // Written by sync; older rows are backfilled once. Null for live.
+  TextColumn get workKey => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {streamId, type, accountId};
@@ -330,6 +334,57 @@ class ContentEmbeddings extends Table with AccountScopedTable {
 
   @override
   Set<Column> get primaryKey => {streamId, type, accountId};
+}
+
+/// AI knowledge about one work (film/series), shared by every copy of it
+/// in every account. Not account-scoped on purpose: it describes the work,
+/// not the provider's row, so it survives account switches and can be
+/// exchanged between devices (merge rules in Faz 2 use [updatedAt],
+/// [schemaVersion], [confidence] and [userEdited]).
+class WorkEnrichment extends Table {
+  TextColumn get workKey => text()();
+  TextColumn get type => text()(); // movie / series
+  TextColumn get title => text()();
+  TextColumn get originalTitle => text().nullable()();
+  IntColumn get year => integer().nullable()();
+
+  /// Canonical genre ids (utils/genre_catalog.dart), comma-separated.
+  TextColumn get genreIds => text().nullable()();
+  TextColumn get moods => text().nullable()();
+  TextColumn get themes => text().nullable()();
+  TextColumn get keywords => text().nullable()();
+  TextColumn get director => text().nullable()();
+  TextColumn get castNames => text().nullable()();
+
+  /// Series/saga the work belongs to and its watch order in it.
+  TextColumn get franchise => text().nullable()();
+  IntColumn get franchiseOrder => integer().nullable()();
+
+  /// 0 none … 3 strong.
+  IntColumn get warnViolence => integer().nullable()();
+  IntColumn get warnSex => integer().nullable()();
+  IntColumn get warnLanguage => integer().nullable()();
+  IntColumn get warnFear => integer().nullable()();
+  TextColumn get ageRating => text().nullable()();
+
+  /// One or two spoiler-free sentences in [summaryLang].
+  TextColumn get summary => text().nullable()();
+  TextColumn get summaryLang => text().nullable()();
+
+  RealColumn get confidence => real().nullable()();
+
+  /// 'ai' | 'user'. User edits always win when devices merge.
+  TextColumn get source => text().withDefault(const Constant('ai'))();
+  BoolColumn get userEdited => boolean().withDefault(const Constant(false))();
+
+  /// e.g. 'claude:sonnet', 'gemini:gemini-3.8-flash'.
+  TextColumn get model => text().nullable()();
+  IntColumn get schemaVersion => integer().withDefault(const Constant(1))();
+  TextColumn get deviceId => text().nullable()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {workKey};
 }
 
 class PlotAiCache extends Table with AccountScopedTable {

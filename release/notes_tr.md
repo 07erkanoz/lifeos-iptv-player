@@ -1,4 +1,4 @@
-- Fragman artık doğru filmi ya da diziyi açıyor: ad "[DE]", "(2021)", "4K" gibi eklerden temizlenip aranıyor, sonuçlar puanlanıyor; adı tutmayan, inceleme ya da tepki videoları seçilmiyor. "Türkçe ad - Orijinal ad" biçiminde orijinal adla aranıyor.
-- Tür filtresi çalışıyor: türler kategori adlarından da okunuyor ("AKSİYON & MACERA", "HORROR [DE]") ve farklı dillerdeki türler birleşiyor (Dram / Drama / Drame). "Tüm Filmler"de filtre bütün kataloğa uygulanıyor.
-- "Tüm Filmler", "Tüm Diziler" ve ana sayfa artık yalnızca seçili dillerdeki içeriği gösteriyor; [DE], [FR] gibi etiketli içerikler kendi kategorilerinde duruyor. Ayarlar → Kategoriler → İçerik dilleri'nden başka diller eklenebilir.
-- Ayarlar → Hakkında'da güncelleme denetimi: Android ve Windows'ta yeni sürüm indirilip doğrulanıyor ve kuruluyor. Açılışta yeni sürüm varsa haber veriyor.
+- Yeni: Ayarlar → Yapay zeka → Katalog bilgisi. Seçili model (Gemini ya da masaüstünde Claude, Codex, Antigravity CLI) her film ve dizinin türünü, ruh halini, serisini, içerik uyarılarını, yaş sınırını ve kısa özetini çıkarıyor. Başlat/Durdur, ilerleme ve kalan süre gösteriliyor; film oynarken bekliyor.
+- Aynı eserin bütün kopyaları (4K, [TR], [DE]…) tek kaydı paylaşıyor; bir kez öğrenilen bilgi tüm kopyalara ve hesaplara geçiyor. Tür filtresi bu bilgiyi de kullanıyor.
+- Model tanımadığı eser için bilgi uydurmuyor; tanınmayanlar 30 gün sonra yeniden soruluyor.
+- Fragman aramasında "New York", "It Follows" gibi adlardaki kelimeler artık etiket sanılıp silinmiyor.

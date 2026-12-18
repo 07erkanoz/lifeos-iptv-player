@@ -1764,4 +1764,55 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get updateLinuxStore =>
       'On Linux, LifeOS Mağaza or the package manager installs the update.';
+
+  @override
+  String get worksTitle => 'Catalogue knowledge (AI)';
+
+  @override
+  String get worksDescription =>
+      'The selected model works out each film and series\' genres, mood, franchise, content warnings and a short summary. All copies of the same title (4K, [TR], [DE]) share one record; the genre filter, recommendations and search use it.';
+
+  @override
+  String worksProgress(int done, int total) {
+    return '$done / $total titles';
+  }
+
+  @override
+  String worksRemaining(String time) {
+    return '~$time left';
+  }
+
+  @override
+  String worksAdded(int count) {
+    return '$count identified this run';
+  }
+
+  @override
+  String worksHoursMinutes(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String worksMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String worksSource(String source) {
+    return 'Model: $source';
+  }
+
+  @override
+  String get worksNeedsModel => 'Enter a Gemini key or pick a CLI on desktop.';
+
+  @override
+  String worksFailed(String reason) {
+    return 'Stopped: $reason';
+  }
+
+  @override
+  String get worksStart => 'Start';
+
+  @override
+  String get worksStop => 'Stop';
 }

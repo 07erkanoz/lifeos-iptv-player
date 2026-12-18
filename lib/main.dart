@@ -389,6 +389,11 @@ class _LifeosAppState extends ConsumerState<LifeosApp>
             .refreshSearchIndex(
               shouldPause: () => playbackActiveNotifier.value,
             );
+        if (!mounted) return;
+        // Rows synced before schema v31 have no work key yet.
+        await ref
+            .read(contentRepositoryProvider)
+            .refreshWorkKeys(shouldPause: () => playbackActiveNotifier.value);
       } catch (_) {}
     });
   }

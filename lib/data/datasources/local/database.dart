@@ -38,6 +38,7 @@ part 'account_scope.dart';
     CategoryPrefs,
     BackupRestoreJournal,
     M3uIdentities,
+    WorkEnrichment,
   ],
 )
 class AppDatabase extends _$AppDatabase with AccountQueries {
@@ -112,7 +113,7 @@ class AppDatabase extends _$AppDatabase with AccountQueries {
       super(executor);
 
   @override
-  int get schemaVersion => 30;
+  int get schemaVersion => 31;
 
   @override
   MigrationStrategy get migration =>
@@ -333,6 +334,16 @@ class AppDatabase extends _$AppDatabase with AccountQueries {
           }
         },
         beforeOpen: (details) async {
+          // v31 (Faz 1 AI): work identity + shared AI knowledge. Additive
+          // and probed, so partially applied upgrades recover too.
+          final workColumns = await customSelect(
+            'PRAGMA table_info(channels)',
+          ).get();
+          if (!workColumns.any((row) => row.data['name'] == 'work_key')) {
+            await Migrator(this).addColumn(channels, channels.workKey);
+          }
+          await Migrator(this).createTable(workEnrichment);
+
           // Nullable, additive metadata; no primary key changes. Probe also
           // recovers off-fork builds with an already advanced user_version.
           final channelColumns = await customSelect(
@@ -443,6 +454,9 @@ class AppDatabase extends _$AppDatabase with AccountQueries {
           );
           await customStatement(
             'CREATE INDEX IF NOT EXISTS idx_programs_account_channel ON programs (account_id, channel_id, start)',
+          );
+          await customStatement(
+            'CREATE INDEX IF NOT EXISTS idx_channels_work_key ON channels (account_id, work_key)',
           );
           await customStatement(
             'CREATE INDEX IF NOT EXISTS idx_channels_type_cat ON channels (type, category_id)',

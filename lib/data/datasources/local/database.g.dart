@@ -1457,6 +1457,17 @@ class $ChannelsTable extends Channels with TableInfo<$ChannelsTable, Channel> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _workKeyMeta = const VerificationMeta(
+    'workKey',
+  );
+  @override
+  late final GeneratedColumn<String> workKey = GeneratedColumn<String>(
+    'work_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     accountId,
@@ -1480,6 +1491,7 @@ class $ChannelsTable extends Channels with TableInfo<$ChannelsTable, Channel> {
     containerExtension,
     epgChannelId,
     searchText,
+    workKey,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1645,6 +1657,12 @@ class $ChannelsTable extends Channels with TableInfo<$ChannelsTable, Channel> {
         searchText.isAcceptableOrUnknown(data['search_text']!, _searchTextMeta),
       );
     }
+    if (data.containsKey('work_key')) {
+      context.handle(
+        _workKeyMeta,
+        workKey.isAcceptableOrUnknown(data['work_key']!, _workKeyMeta),
+      );
+    }
     return context;
   }
 
@@ -1738,6 +1756,10 @@ class $ChannelsTable extends Channels with TableInfo<$ChannelsTable, Channel> {
         DriftSqlType.string,
         data['${effectivePrefix}search_text'],
       ),
+      workKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}work_key'],
+      ),
     );
   }
 
@@ -1769,6 +1791,7 @@ class Channel extends DataClass implements Insertable<Channel> {
   final String? containerExtension;
   final String? epgChannelId;
   final String? searchText;
+  final String? workKey;
   const Channel({
     required this.accountId,
     required this.streamId,
@@ -1791,6 +1814,7 @@ class Channel extends DataClass implements Insertable<Channel> {
     this.containerExtension,
     this.epgChannelId,
     this.searchText,
+    this.workKey,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1848,6 +1872,9 @@ class Channel extends DataClass implements Insertable<Channel> {
     if (!nullToAbsent || searchText != null) {
       map['search_text'] = Variable<String>(searchText);
     }
+    if (!nullToAbsent || workKey != null) {
+      map['work_key'] = Variable<String>(workKey);
+    }
     return map;
   }
 
@@ -1900,6 +1927,9 @@ class Channel extends DataClass implements Insertable<Channel> {
       searchText: searchText == null && nullToAbsent
           ? const Value.absent()
           : Value(searchText),
+      workKey: workKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(workKey),
     );
   }
 
@@ -1932,6 +1962,7 @@ class Channel extends DataClass implements Insertable<Channel> {
       ),
       epgChannelId: serializer.fromJson<String?>(json['epgChannelId']),
       searchText: serializer.fromJson<String?>(json['searchText']),
+      workKey: serializer.fromJson<String?>(json['workKey']),
     );
   }
   @override
@@ -1959,6 +1990,7 @@ class Channel extends DataClass implements Insertable<Channel> {
       'containerExtension': serializer.toJson<String?>(containerExtension),
       'epgChannelId': serializer.toJson<String?>(epgChannelId),
       'searchText': serializer.toJson<String?>(searchText),
+      'workKey': serializer.toJson<String?>(workKey),
     };
   }
 
@@ -1984,6 +2016,7 @@ class Channel extends DataClass implements Insertable<Channel> {
     Value<String?> containerExtension = const Value.absent(),
     Value<String?> epgChannelId = const Value.absent(),
     Value<String?> searchText = const Value.absent(),
+    Value<String?> workKey = const Value.absent(),
   }) => Channel(
     accountId: accountId ?? this.accountId,
     streamId: streamId ?? this.streamId,
@@ -2014,6 +2047,7 @@ class Channel extends DataClass implements Insertable<Channel> {
         : this.containerExtension,
     epgChannelId: epgChannelId.present ? epgChannelId.value : this.epgChannelId,
     searchText: searchText.present ? searchText.value : this.searchText,
+    workKey: workKey.present ? workKey.value : this.workKey,
   );
   Channel copyWithCompanion(ChannelsCompanion data) {
     return Channel(
@@ -2056,6 +2090,7 @@ class Channel extends DataClass implements Insertable<Channel> {
       searchText: data.searchText.present
           ? data.searchText.value
           : this.searchText,
+      workKey: data.workKey.present ? data.workKey.value : this.workKey,
     );
   }
 
@@ -2082,7 +2117,8 @@ class Channel extends DataClass implements Insertable<Channel> {
           ..write('catchupMetadata: $catchupMetadata, ')
           ..write('containerExtension: $containerExtension, ')
           ..write('epgChannelId: $epgChannelId, ')
-          ..write('searchText: $searchText')
+          ..write('searchText: $searchText, ')
+          ..write('workKey: $workKey')
           ..write(')'))
         .toString();
   }
@@ -2110,6 +2146,7 @@ class Channel extends DataClass implements Insertable<Channel> {
     containerExtension,
     epgChannelId,
     searchText,
+    workKey,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -2135,7 +2172,8 @@ class Channel extends DataClass implements Insertable<Channel> {
           other.catchupMetadata == this.catchupMetadata &&
           other.containerExtension == this.containerExtension &&
           other.epgChannelId == this.epgChannelId &&
-          other.searchText == this.searchText);
+          other.searchText == this.searchText &&
+          other.workKey == this.workKey);
 }
 
 class ChannelsCompanion extends UpdateCompanion<Channel> {
@@ -2160,6 +2198,7 @@ class ChannelsCompanion extends UpdateCompanion<Channel> {
   final Value<String?> containerExtension;
   final Value<String?> epgChannelId;
   final Value<String?> searchText;
+  final Value<String?> workKey;
   final Value<int> rowid;
   const ChannelsCompanion({
     this.accountId = const Value.absent(),
@@ -2183,6 +2222,7 @@ class ChannelsCompanion extends UpdateCompanion<Channel> {
     this.containerExtension = const Value.absent(),
     this.epgChannelId = const Value.absent(),
     this.searchText = const Value.absent(),
+    this.workKey = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ChannelsCompanion.insert({
@@ -2207,6 +2247,7 @@ class ChannelsCompanion extends UpdateCompanion<Channel> {
     this.containerExtension = const Value.absent(),
     this.epgChannelId = const Value.absent(),
     this.searchText = const Value.absent(),
+    this.workKey = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : streamId = Value(streamId),
        name = Value(name),
@@ -2234,6 +2275,7 @@ class ChannelsCompanion extends UpdateCompanion<Channel> {
     Expression<String>? containerExtension,
     Expression<String>? epgChannelId,
     Expression<String>? searchText,
+    Expression<String>? workKey,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2258,6 +2300,7 @@ class ChannelsCompanion extends UpdateCompanion<Channel> {
       if (containerExtension != null) 'container_extension': containerExtension,
       if (epgChannelId != null) 'epg_channel_id': epgChannelId,
       if (searchText != null) 'search_text': searchText,
+      if (workKey != null) 'work_key': workKey,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2284,6 +2327,7 @@ class ChannelsCompanion extends UpdateCompanion<Channel> {
     Value<String?>? containerExtension,
     Value<String?>? epgChannelId,
     Value<String?>? searchText,
+    Value<String?>? workKey,
     Value<int>? rowid,
   }) {
     return ChannelsCompanion(
@@ -2308,6 +2352,7 @@ class ChannelsCompanion extends UpdateCompanion<Channel> {
       containerExtension: containerExtension ?? this.containerExtension,
       epgChannelId: epgChannelId ?? this.epgChannelId,
       searchText: searchText ?? this.searchText,
+      workKey: workKey ?? this.workKey,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2378,6 +2423,9 @@ class ChannelsCompanion extends UpdateCompanion<Channel> {
     if (searchText.present) {
       map['search_text'] = Variable<String>(searchText.value);
     }
+    if (workKey.present) {
+      map['work_key'] = Variable<String>(workKey.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2408,6 +2456,7 @@ class ChannelsCompanion extends UpdateCompanion<Channel> {
           ..write('containerExtension: $containerExtension, ')
           ..write('epgChannelId: $epgChannelId, ')
           ..write('searchText: $searchText, ')
+          ..write('workKey: $workKey, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -10760,6 +10809,1485 @@ class M3uIdentitiesCompanion extends UpdateCompanion<M3uIdentity> {
   }
 }
 
+class $WorkEnrichmentTable extends WorkEnrichment
+    with TableInfo<$WorkEnrichmentTable, WorkEnrichmentData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $WorkEnrichmentTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _workKeyMeta = const VerificationMeta(
+    'workKey',
+  );
+  @override
+  late final GeneratedColumn<String> workKey = GeneratedColumn<String>(
+    'work_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _originalTitleMeta = const VerificationMeta(
+    'originalTitle',
+  );
+  @override
+  late final GeneratedColumn<String> originalTitle = GeneratedColumn<String>(
+    'original_title',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _yearMeta = const VerificationMeta('year');
+  @override
+  late final GeneratedColumn<int> year = GeneratedColumn<int>(
+    'year',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _genreIdsMeta = const VerificationMeta(
+    'genreIds',
+  );
+  @override
+  late final GeneratedColumn<String> genreIds = GeneratedColumn<String>(
+    'genre_ids',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _moodsMeta = const VerificationMeta('moods');
+  @override
+  late final GeneratedColumn<String> moods = GeneratedColumn<String>(
+    'moods',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _themesMeta = const VerificationMeta('themes');
+  @override
+  late final GeneratedColumn<String> themes = GeneratedColumn<String>(
+    'themes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _keywordsMeta = const VerificationMeta(
+    'keywords',
+  );
+  @override
+  late final GeneratedColumn<String> keywords = GeneratedColumn<String>(
+    'keywords',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _directorMeta = const VerificationMeta(
+    'director',
+  );
+  @override
+  late final GeneratedColumn<String> director = GeneratedColumn<String>(
+    'director',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _castNamesMeta = const VerificationMeta(
+    'castNames',
+  );
+  @override
+  late final GeneratedColumn<String> castNames = GeneratedColumn<String>(
+    'cast_names',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _franchiseMeta = const VerificationMeta(
+    'franchise',
+  );
+  @override
+  late final GeneratedColumn<String> franchise = GeneratedColumn<String>(
+    'franchise',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _franchiseOrderMeta = const VerificationMeta(
+    'franchiseOrder',
+  );
+  @override
+  late final GeneratedColumn<int> franchiseOrder = GeneratedColumn<int>(
+    'franchise_order',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _warnViolenceMeta = const VerificationMeta(
+    'warnViolence',
+  );
+  @override
+  late final GeneratedColumn<int> warnViolence = GeneratedColumn<int>(
+    'warn_violence',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _warnSexMeta = const VerificationMeta(
+    'warnSex',
+  );
+  @override
+  late final GeneratedColumn<int> warnSex = GeneratedColumn<int>(
+    'warn_sex',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _warnLanguageMeta = const VerificationMeta(
+    'warnLanguage',
+  );
+  @override
+  late final GeneratedColumn<int> warnLanguage = GeneratedColumn<int>(
+    'warn_language',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _warnFearMeta = const VerificationMeta(
+    'warnFear',
+  );
+  @override
+  late final GeneratedColumn<int> warnFear = GeneratedColumn<int>(
+    'warn_fear',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _ageRatingMeta = const VerificationMeta(
+    'ageRating',
+  );
+  @override
+  late final GeneratedColumn<String> ageRating = GeneratedColumn<String>(
+    'age_rating',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _summaryMeta = const VerificationMeta(
+    'summary',
+  );
+  @override
+  late final GeneratedColumn<String> summary = GeneratedColumn<String>(
+    'summary',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _summaryLangMeta = const VerificationMeta(
+    'summaryLang',
+  );
+  @override
+  late final GeneratedColumn<String> summaryLang = GeneratedColumn<String>(
+    'summary_lang',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _confidenceMeta = const VerificationMeta(
+    'confidence',
+  );
+  @override
+  late final GeneratedColumn<double> confidence = GeneratedColumn<double>(
+    'confidence',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('ai'),
+  );
+  static const VerificationMeta _userEditedMeta = const VerificationMeta(
+    'userEdited',
+  );
+  @override
+  late final GeneratedColumn<bool> userEdited = GeneratedColumn<bool>(
+    'user_edited',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("user_edited" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _modelMeta = const VerificationMeta('model');
+  @override
+  late final GeneratedColumn<String> model = GeneratedColumn<String>(
+    'model',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _schemaVersionMeta = const VerificationMeta(
+    'schemaVersion',
+  );
+  @override
+  late final GeneratedColumn<int> schemaVersion = GeneratedColumn<int>(
+    'schema_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _deviceIdMeta = const VerificationMeta(
+    'deviceId',
+  );
+  @override
+  late final GeneratedColumn<String> deviceId = GeneratedColumn<String>(
+    'device_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    workKey,
+    type,
+    title,
+    originalTitle,
+    year,
+    genreIds,
+    moods,
+    themes,
+    keywords,
+    director,
+    castNames,
+    franchise,
+    franchiseOrder,
+    warnViolence,
+    warnSex,
+    warnLanguage,
+    warnFear,
+    ageRating,
+    summary,
+    summaryLang,
+    confidence,
+    source,
+    userEdited,
+    model,
+    schemaVersion,
+    deviceId,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'work_enrichment';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<WorkEnrichmentData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('work_key')) {
+      context.handle(
+        _workKeyMeta,
+        workKey.isAcceptableOrUnknown(data['work_key']!, _workKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_workKeyMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('original_title')) {
+      context.handle(
+        _originalTitleMeta,
+        originalTitle.isAcceptableOrUnknown(
+          data['original_title']!,
+          _originalTitleMeta,
+        ),
+      );
+    }
+    if (data.containsKey('year')) {
+      context.handle(
+        _yearMeta,
+        year.isAcceptableOrUnknown(data['year']!, _yearMeta),
+      );
+    }
+    if (data.containsKey('genre_ids')) {
+      context.handle(
+        _genreIdsMeta,
+        genreIds.isAcceptableOrUnknown(data['genre_ids']!, _genreIdsMeta),
+      );
+    }
+    if (data.containsKey('moods')) {
+      context.handle(
+        _moodsMeta,
+        moods.isAcceptableOrUnknown(data['moods']!, _moodsMeta),
+      );
+    }
+    if (data.containsKey('themes')) {
+      context.handle(
+        _themesMeta,
+        themes.isAcceptableOrUnknown(data['themes']!, _themesMeta),
+      );
+    }
+    if (data.containsKey('keywords')) {
+      context.handle(
+        _keywordsMeta,
+        keywords.isAcceptableOrUnknown(data['keywords']!, _keywordsMeta),
+      );
+    }
+    if (data.containsKey('director')) {
+      context.handle(
+        _directorMeta,
+        director.isAcceptableOrUnknown(data['director']!, _directorMeta),
+      );
+    }
+    if (data.containsKey('cast_names')) {
+      context.handle(
+        _castNamesMeta,
+        castNames.isAcceptableOrUnknown(data['cast_names']!, _castNamesMeta),
+      );
+    }
+    if (data.containsKey('franchise')) {
+      context.handle(
+        _franchiseMeta,
+        franchise.isAcceptableOrUnknown(data['franchise']!, _franchiseMeta),
+      );
+    }
+    if (data.containsKey('franchise_order')) {
+      context.handle(
+        _franchiseOrderMeta,
+        franchiseOrder.isAcceptableOrUnknown(
+          data['franchise_order']!,
+          _franchiseOrderMeta,
+        ),
+      );
+    }
+    if (data.containsKey('warn_violence')) {
+      context.handle(
+        _warnViolenceMeta,
+        warnViolence.isAcceptableOrUnknown(
+          data['warn_violence']!,
+          _warnViolenceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('warn_sex')) {
+      context.handle(
+        _warnSexMeta,
+        warnSex.isAcceptableOrUnknown(data['warn_sex']!, _warnSexMeta),
+      );
+    }
+    if (data.containsKey('warn_language')) {
+      context.handle(
+        _warnLanguageMeta,
+        warnLanguage.isAcceptableOrUnknown(
+          data['warn_language']!,
+          _warnLanguageMeta,
+        ),
+      );
+    }
+    if (data.containsKey('warn_fear')) {
+      context.handle(
+        _warnFearMeta,
+        warnFear.isAcceptableOrUnknown(data['warn_fear']!, _warnFearMeta),
+      );
+    }
+    if (data.containsKey('age_rating')) {
+      context.handle(
+        _ageRatingMeta,
+        ageRating.isAcceptableOrUnknown(data['age_rating']!, _ageRatingMeta),
+      );
+    }
+    if (data.containsKey('summary')) {
+      context.handle(
+        _summaryMeta,
+        summary.isAcceptableOrUnknown(data['summary']!, _summaryMeta),
+      );
+    }
+    if (data.containsKey('summary_lang')) {
+      context.handle(
+        _summaryLangMeta,
+        summaryLang.isAcceptableOrUnknown(
+          data['summary_lang']!,
+          _summaryLangMeta,
+        ),
+      );
+    }
+    if (data.containsKey('confidence')) {
+      context.handle(
+        _confidenceMeta,
+        confidence.isAcceptableOrUnknown(data['confidence']!, _confidenceMeta),
+      );
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    }
+    if (data.containsKey('user_edited')) {
+      context.handle(
+        _userEditedMeta,
+        userEdited.isAcceptableOrUnknown(data['user_edited']!, _userEditedMeta),
+      );
+    }
+    if (data.containsKey('model')) {
+      context.handle(
+        _modelMeta,
+        model.isAcceptableOrUnknown(data['model']!, _modelMeta),
+      );
+    }
+    if (data.containsKey('schema_version')) {
+      context.handle(
+        _schemaVersionMeta,
+        schemaVersion.isAcceptableOrUnknown(
+          data['schema_version']!,
+          _schemaVersionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('device_id')) {
+      context.handle(
+        _deviceIdMeta,
+        deviceId.isAcceptableOrUnknown(data['device_id']!, _deviceIdMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {workKey};
+  @override
+  WorkEnrichmentData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return WorkEnrichmentData(
+      workKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}work_key'],
+      )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      originalTitle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}original_title'],
+      ),
+      year: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}year'],
+      ),
+      genreIds: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}genre_ids'],
+      ),
+      moods: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}moods'],
+      ),
+      themes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}themes'],
+      ),
+      keywords: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}keywords'],
+      ),
+      director: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}director'],
+      ),
+      castNames: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cast_names'],
+      ),
+      franchise: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}franchise'],
+      ),
+      franchiseOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}franchise_order'],
+      ),
+      warnViolence: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}warn_violence'],
+      ),
+      warnSex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}warn_sex'],
+      ),
+      warnLanguage: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}warn_language'],
+      ),
+      warnFear: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}warn_fear'],
+      ),
+      ageRating: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}age_rating'],
+      ),
+      summary: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}summary'],
+      ),
+      summaryLang: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}summary_lang'],
+      ),
+      confidence: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}confidence'],
+      ),
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      userEdited: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}user_edited'],
+      )!,
+      model: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}model'],
+      ),
+      schemaVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}schema_version'],
+      )!,
+      deviceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}device_id'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $WorkEnrichmentTable createAlias(String alias) {
+    return $WorkEnrichmentTable(attachedDatabase, alias);
+  }
+}
+
+class WorkEnrichmentData extends DataClass
+    implements Insertable<WorkEnrichmentData> {
+  final String workKey;
+  final String type;
+  final String title;
+  final String? originalTitle;
+  final int? year;
+
+  /// Canonical genre ids (utils/genre_catalog.dart), comma-separated.
+  final String? genreIds;
+  final String? moods;
+  final String? themes;
+  final String? keywords;
+  final String? director;
+  final String? castNames;
+
+  /// Series/saga the work belongs to and its watch order in it.
+  final String? franchise;
+  final int? franchiseOrder;
+
+  /// 0 none … 3 strong.
+  final int? warnViolence;
+  final int? warnSex;
+  final int? warnLanguage;
+  final int? warnFear;
+  final String? ageRating;
+
+  /// One or two spoiler-free sentences in [summaryLang].
+  final String? summary;
+  final String? summaryLang;
+  final double? confidence;
+
+  /// 'ai' | 'user'. User edits always win when devices merge.
+  final String source;
+  final bool userEdited;
+
+  /// e.g. 'claude:sonnet', 'gemini:gemini-3.8-flash'.
+  final String? model;
+  final int schemaVersion;
+  final String? deviceId;
+  final DateTime updatedAt;
+  const WorkEnrichmentData({
+    required this.workKey,
+    required this.type,
+    required this.title,
+    this.originalTitle,
+    this.year,
+    this.genreIds,
+    this.moods,
+    this.themes,
+    this.keywords,
+    this.director,
+    this.castNames,
+    this.franchise,
+    this.franchiseOrder,
+    this.warnViolence,
+    this.warnSex,
+    this.warnLanguage,
+    this.warnFear,
+    this.ageRating,
+    this.summary,
+    this.summaryLang,
+    this.confidence,
+    required this.source,
+    required this.userEdited,
+    this.model,
+    required this.schemaVersion,
+    this.deviceId,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['work_key'] = Variable<String>(workKey);
+    map['type'] = Variable<String>(type);
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || originalTitle != null) {
+      map['original_title'] = Variable<String>(originalTitle);
+    }
+    if (!nullToAbsent || year != null) {
+      map['year'] = Variable<int>(year);
+    }
+    if (!nullToAbsent || genreIds != null) {
+      map['genre_ids'] = Variable<String>(genreIds);
+    }
+    if (!nullToAbsent || moods != null) {
+      map['moods'] = Variable<String>(moods);
+    }
+    if (!nullToAbsent || themes != null) {
+      map['themes'] = Variable<String>(themes);
+    }
+    if (!nullToAbsent || keywords != null) {
+      map['keywords'] = Variable<String>(keywords);
+    }
+    if (!nullToAbsent || director != null) {
+      map['director'] = Variable<String>(director);
+    }
+    if (!nullToAbsent || castNames != null) {
+      map['cast_names'] = Variable<String>(castNames);
+    }
+    if (!nullToAbsent || franchise != null) {
+      map['franchise'] = Variable<String>(franchise);
+    }
+    if (!nullToAbsent || franchiseOrder != null) {
+      map['franchise_order'] = Variable<int>(franchiseOrder);
+    }
+    if (!nullToAbsent || warnViolence != null) {
+      map['warn_violence'] = Variable<int>(warnViolence);
+    }
+    if (!nullToAbsent || warnSex != null) {
+      map['warn_sex'] = Variable<int>(warnSex);
+    }
+    if (!nullToAbsent || warnLanguage != null) {
+      map['warn_language'] = Variable<int>(warnLanguage);
+    }
+    if (!nullToAbsent || warnFear != null) {
+      map['warn_fear'] = Variable<int>(warnFear);
+    }
+    if (!nullToAbsent || ageRating != null) {
+      map['age_rating'] = Variable<String>(ageRating);
+    }
+    if (!nullToAbsent || summary != null) {
+      map['summary'] = Variable<String>(summary);
+    }
+    if (!nullToAbsent || summaryLang != null) {
+      map['summary_lang'] = Variable<String>(summaryLang);
+    }
+    if (!nullToAbsent || confidence != null) {
+      map['confidence'] = Variable<double>(confidence);
+    }
+    map['source'] = Variable<String>(source);
+    map['user_edited'] = Variable<bool>(userEdited);
+    if (!nullToAbsent || model != null) {
+      map['model'] = Variable<String>(model);
+    }
+    map['schema_version'] = Variable<int>(schemaVersion);
+    if (!nullToAbsent || deviceId != null) {
+      map['device_id'] = Variable<String>(deviceId);
+    }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  WorkEnrichmentCompanion toCompanion(bool nullToAbsent) {
+    return WorkEnrichmentCompanion(
+      workKey: Value(workKey),
+      type: Value(type),
+      title: Value(title),
+      originalTitle: originalTitle == null && nullToAbsent
+          ? const Value.absent()
+          : Value(originalTitle),
+      year: year == null && nullToAbsent ? const Value.absent() : Value(year),
+      genreIds: genreIds == null && nullToAbsent
+          ? const Value.absent()
+          : Value(genreIds),
+      moods: moods == null && nullToAbsent
+          ? const Value.absent()
+          : Value(moods),
+      themes: themes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(themes),
+      keywords: keywords == null && nullToAbsent
+          ? const Value.absent()
+          : Value(keywords),
+      director: director == null && nullToAbsent
+          ? const Value.absent()
+          : Value(director),
+      castNames: castNames == null && nullToAbsent
+          ? const Value.absent()
+          : Value(castNames),
+      franchise: franchise == null && nullToAbsent
+          ? const Value.absent()
+          : Value(franchise),
+      franchiseOrder: franchiseOrder == null && nullToAbsent
+          ? const Value.absent()
+          : Value(franchiseOrder),
+      warnViolence: warnViolence == null && nullToAbsent
+          ? const Value.absent()
+          : Value(warnViolence),
+      warnSex: warnSex == null && nullToAbsent
+          ? const Value.absent()
+          : Value(warnSex),
+      warnLanguage: warnLanguage == null && nullToAbsent
+          ? const Value.absent()
+          : Value(warnLanguage),
+      warnFear: warnFear == null && nullToAbsent
+          ? const Value.absent()
+          : Value(warnFear),
+      ageRating: ageRating == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ageRating),
+      summary: summary == null && nullToAbsent
+          ? const Value.absent()
+          : Value(summary),
+      summaryLang: summaryLang == null && nullToAbsent
+          ? const Value.absent()
+          : Value(summaryLang),
+      confidence: confidence == null && nullToAbsent
+          ? const Value.absent()
+          : Value(confidence),
+      source: Value(source),
+      userEdited: Value(userEdited),
+      model: model == null && nullToAbsent
+          ? const Value.absent()
+          : Value(model),
+      schemaVersion: Value(schemaVersion),
+      deviceId: deviceId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deviceId),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory WorkEnrichmentData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return WorkEnrichmentData(
+      workKey: serializer.fromJson<String>(json['workKey']),
+      type: serializer.fromJson<String>(json['type']),
+      title: serializer.fromJson<String>(json['title']),
+      originalTitle: serializer.fromJson<String?>(json['originalTitle']),
+      year: serializer.fromJson<int?>(json['year']),
+      genreIds: serializer.fromJson<String?>(json['genreIds']),
+      moods: serializer.fromJson<String?>(json['moods']),
+      themes: serializer.fromJson<String?>(json['themes']),
+      keywords: serializer.fromJson<String?>(json['keywords']),
+      director: serializer.fromJson<String?>(json['director']),
+      castNames: serializer.fromJson<String?>(json['castNames']),
+      franchise: serializer.fromJson<String?>(json['franchise']),
+      franchiseOrder: serializer.fromJson<int?>(json['franchiseOrder']),
+      warnViolence: serializer.fromJson<int?>(json['warnViolence']),
+      warnSex: serializer.fromJson<int?>(json['warnSex']),
+      warnLanguage: serializer.fromJson<int?>(json['warnLanguage']),
+      warnFear: serializer.fromJson<int?>(json['warnFear']),
+      ageRating: serializer.fromJson<String?>(json['ageRating']),
+      summary: serializer.fromJson<String?>(json['summary']),
+      summaryLang: serializer.fromJson<String?>(json['summaryLang']),
+      confidence: serializer.fromJson<double?>(json['confidence']),
+      source: serializer.fromJson<String>(json['source']),
+      userEdited: serializer.fromJson<bool>(json['userEdited']),
+      model: serializer.fromJson<String?>(json['model']),
+      schemaVersion: serializer.fromJson<int>(json['schemaVersion']),
+      deviceId: serializer.fromJson<String?>(json['deviceId']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'workKey': serializer.toJson<String>(workKey),
+      'type': serializer.toJson<String>(type),
+      'title': serializer.toJson<String>(title),
+      'originalTitle': serializer.toJson<String?>(originalTitle),
+      'year': serializer.toJson<int?>(year),
+      'genreIds': serializer.toJson<String?>(genreIds),
+      'moods': serializer.toJson<String?>(moods),
+      'themes': serializer.toJson<String?>(themes),
+      'keywords': serializer.toJson<String?>(keywords),
+      'director': serializer.toJson<String?>(director),
+      'castNames': serializer.toJson<String?>(castNames),
+      'franchise': serializer.toJson<String?>(franchise),
+      'franchiseOrder': serializer.toJson<int?>(franchiseOrder),
+      'warnViolence': serializer.toJson<int?>(warnViolence),
+      'warnSex': serializer.toJson<int?>(warnSex),
+      'warnLanguage': serializer.toJson<int?>(warnLanguage),
+      'warnFear': serializer.toJson<int?>(warnFear),
+      'ageRating': serializer.toJson<String?>(ageRating),
+      'summary': serializer.toJson<String?>(summary),
+      'summaryLang': serializer.toJson<String?>(summaryLang),
+      'confidence': serializer.toJson<double?>(confidence),
+      'source': serializer.toJson<String>(source),
+      'userEdited': serializer.toJson<bool>(userEdited),
+      'model': serializer.toJson<String?>(model),
+      'schemaVersion': serializer.toJson<int>(schemaVersion),
+      'deviceId': serializer.toJson<String?>(deviceId),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  WorkEnrichmentData copyWith({
+    String? workKey,
+    String? type,
+    String? title,
+    Value<String?> originalTitle = const Value.absent(),
+    Value<int?> year = const Value.absent(),
+    Value<String?> genreIds = const Value.absent(),
+    Value<String?> moods = const Value.absent(),
+    Value<String?> themes = const Value.absent(),
+    Value<String?> keywords = const Value.absent(),
+    Value<String?> director = const Value.absent(),
+    Value<String?> castNames = const Value.absent(),
+    Value<String?> franchise = const Value.absent(),
+    Value<int?> franchiseOrder = const Value.absent(),
+    Value<int?> warnViolence = const Value.absent(),
+    Value<int?> warnSex = const Value.absent(),
+    Value<int?> warnLanguage = const Value.absent(),
+    Value<int?> warnFear = const Value.absent(),
+    Value<String?> ageRating = const Value.absent(),
+    Value<String?> summary = const Value.absent(),
+    Value<String?> summaryLang = const Value.absent(),
+    Value<double?> confidence = const Value.absent(),
+    String? source,
+    bool? userEdited,
+    Value<String?> model = const Value.absent(),
+    int? schemaVersion,
+    Value<String?> deviceId = const Value.absent(),
+    DateTime? updatedAt,
+  }) => WorkEnrichmentData(
+    workKey: workKey ?? this.workKey,
+    type: type ?? this.type,
+    title: title ?? this.title,
+    originalTitle: originalTitle.present
+        ? originalTitle.value
+        : this.originalTitle,
+    year: year.present ? year.value : this.year,
+    genreIds: genreIds.present ? genreIds.value : this.genreIds,
+    moods: moods.present ? moods.value : this.moods,
+    themes: themes.present ? themes.value : this.themes,
+    keywords: keywords.present ? keywords.value : this.keywords,
+    director: director.present ? director.value : this.director,
+    castNames: castNames.present ? castNames.value : this.castNames,
+    franchise: franchise.present ? franchise.value : this.franchise,
+    franchiseOrder: franchiseOrder.present
+        ? franchiseOrder.value
+        : this.franchiseOrder,
+    warnViolence: warnViolence.present ? warnViolence.value : this.warnViolence,
+    warnSex: warnSex.present ? warnSex.value : this.warnSex,
+    warnLanguage: warnLanguage.present ? warnLanguage.value : this.warnLanguage,
+    warnFear: warnFear.present ? warnFear.value : this.warnFear,
+    ageRating: ageRating.present ? ageRating.value : this.ageRating,
+    summary: summary.present ? summary.value : this.summary,
+    summaryLang: summaryLang.present ? summaryLang.value : this.summaryLang,
+    confidence: confidence.present ? confidence.value : this.confidence,
+    source: source ?? this.source,
+    userEdited: userEdited ?? this.userEdited,
+    model: model.present ? model.value : this.model,
+    schemaVersion: schemaVersion ?? this.schemaVersion,
+    deviceId: deviceId.present ? deviceId.value : this.deviceId,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  WorkEnrichmentData copyWithCompanion(WorkEnrichmentCompanion data) {
+    return WorkEnrichmentData(
+      workKey: data.workKey.present ? data.workKey.value : this.workKey,
+      type: data.type.present ? data.type.value : this.type,
+      title: data.title.present ? data.title.value : this.title,
+      originalTitle: data.originalTitle.present
+          ? data.originalTitle.value
+          : this.originalTitle,
+      year: data.year.present ? data.year.value : this.year,
+      genreIds: data.genreIds.present ? data.genreIds.value : this.genreIds,
+      moods: data.moods.present ? data.moods.value : this.moods,
+      themes: data.themes.present ? data.themes.value : this.themes,
+      keywords: data.keywords.present ? data.keywords.value : this.keywords,
+      director: data.director.present ? data.director.value : this.director,
+      castNames: data.castNames.present ? data.castNames.value : this.castNames,
+      franchise: data.franchise.present ? data.franchise.value : this.franchise,
+      franchiseOrder: data.franchiseOrder.present
+          ? data.franchiseOrder.value
+          : this.franchiseOrder,
+      warnViolence: data.warnViolence.present
+          ? data.warnViolence.value
+          : this.warnViolence,
+      warnSex: data.warnSex.present ? data.warnSex.value : this.warnSex,
+      warnLanguage: data.warnLanguage.present
+          ? data.warnLanguage.value
+          : this.warnLanguage,
+      warnFear: data.warnFear.present ? data.warnFear.value : this.warnFear,
+      ageRating: data.ageRating.present ? data.ageRating.value : this.ageRating,
+      summary: data.summary.present ? data.summary.value : this.summary,
+      summaryLang: data.summaryLang.present
+          ? data.summaryLang.value
+          : this.summaryLang,
+      confidence: data.confidence.present
+          ? data.confidence.value
+          : this.confidence,
+      source: data.source.present ? data.source.value : this.source,
+      userEdited: data.userEdited.present
+          ? data.userEdited.value
+          : this.userEdited,
+      model: data.model.present ? data.model.value : this.model,
+      schemaVersion: data.schemaVersion.present
+          ? data.schemaVersion.value
+          : this.schemaVersion,
+      deviceId: data.deviceId.present ? data.deviceId.value : this.deviceId,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WorkEnrichmentData(')
+          ..write('workKey: $workKey, ')
+          ..write('type: $type, ')
+          ..write('title: $title, ')
+          ..write('originalTitle: $originalTitle, ')
+          ..write('year: $year, ')
+          ..write('genreIds: $genreIds, ')
+          ..write('moods: $moods, ')
+          ..write('themes: $themes, ')
+          ..write('keywords: $keywords, ')
+          ..write('director: $director, ')
+          ..write('castNames: $castNames, ')
+          ..write('franchise: $franchise, ')
+          ..write('franchiseOrder: $franchiseOrder, ')
+          ..write('warnViolence: $warnViolence, ')
+          ..write('warnSex: $warnSex, ')
+          ..write('warnLanguage: $warnLanguage, ')
+          ..write('warnFear: $warnFear, ')
+          ..write('ageRating: $ageRating, ')
+          ..write('summary: $summary, ')
+          ..write('summaryLang: $summaryLang, ')
+          ..write('confidence: $confidence, ')
+          ..write('source: $source, ')
+          ..write('userEdited: $userEdited, ')
+          ..write('model: $model, ')
+          ..write('schemaVersion: $schemaVersion, ')
+          ..write('deviceId: $deviceId, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    workKey,
+    type,
+    title,
+    originalTitle,
+    year,
+    genreIds,
+    moods,
+    themes,
+    keywords,
+    director,
+    castNames,
+    franchise,
+    franchiseOrder,
+    warnViolence,
+    warnSex,
+    warnLanguage,
+    warnFear,
+    ageRating,
+    summary,
+    summaryLang,
+    confidence,
+    source,
+    userEdited,
+    model,
+    schemaVersion,
+    deviceId,
+    updatedAt,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is WorkEnrichmentData &&
+          other.workKey == this.workKey &&
+          other.type == this.type &&
+          other.title == this.title &&
+          other.originalTitle == this.originalTitle &&
+          other.year == this.year &&
+          other.genreIds == this.genreIds &&
+          other.moods == this.moods &&
+          other.themes == this.themes &&
+          other.keywords == this.keywords &&
+          other.director == this.director &&
+          other.castNames == this.castNames &&
+          other.franchise == this.franchise &&
+          other.franchiseOrder == this.franchiseOrder &&
+          other.warnViolence == this.warnViolence &&
+          other.warnSex == this.warnSex &&
+          other.warnLanguage == this.warnLanguage &&
+          other.warnFear == this.warnFear &&
+          other.ageRating == this.ageRating &&
+          other.summary == this.summary &&
+          other.summaryLang == this.summaryLang &&
+          other.confidence == this.confidence &&
+          other.source == this.source &&
+          other.userEdited == this.userEdited &&
+          other.model == this.model &&
+          other.schemaVersion == this.schemaVersion &&
+          other.deviceId == this.deviceId &&
+          other.updatedAt == this.updatedAt);
+}
+
+class WorkEnrichmentCompanion extends UpdateCompanion<WorkEnrichmentData> {
+  final Value<String> workKey;
+  final Value<String> type;
+  final Value<String> title;
+  final Value<String?> originalTitle;
+  final Value<int?> year;
+  final Value<String?> genreIds;
+  final Value<String?> moods;
+  final Value<String?> themes;
+  final Value<String?> keywords;
+  final Value<String?> director;
+  final Value<String?> castNames;
+  final Value<String?> franchise;
+  final Value<int?> franchiseOrder;
+  final Value<int?> warnViolence;
+  final Value<int?> warnSex;
+  final Value<int?> warnLanguage;
+  final Value<int?> warnFear;
+  final Value<String?> ageRating;
+  final Value<String?> summary;
+  final Value<String?> summaryLang;
+  final Value<double?> confidence;
+  final Value<String> source;
+  final Value<bool> userEdited;
+  final Value<String?> model;
+  final Value<int> schemaVersion;
+  final Value<String?> deviceId;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const WorkEnrichmentCompanion({
+    this.workKey = const Value.absent(),
+    this.type = const Value.absent(),
+    this.title = const Value.absent(),
+    this.originalTitle = const Value.absent(),
+    this.year = const Value.absent(),
+    this.genreIds = const Value.absent(),
+    this.moods = const Value.absent(),
+    this.themes = const Value.absent(),
+    this.keywords = const Value.absent(),
+    this.director = const Value.absent(),
+    this.castNames = const Value.absent(),
+    this.franchise = const Value.absent(),
+    this.franchiseOrder = const Value.absent(),
+    this.warnViolence = const Value.absent(),
+    this.warnSex = const Value.absent(),
+    this.warnLanguage = const Value.absent(),
+    this.warnFear = const Value.absent(),
+    this.ageRating = const Value.absent(),
+    this.summary = const Value.absent(),
+    this.summaryLang = const Value.absent(),
+    this.confidence = const Value.absent(),
+    this.source = const Value.absent(),
+    this.userEdited = const Value.absent(),
+    this.model = const Value.absent(),
+    this.schemaVersion = const Value.absent(),
+    this.deviceId = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  WorkEnrichmentCompanion.insert({
+    required String workKey,
+    required String type,
+    required String title,
+    this.originalTitle = const Value.absent(),
+    this.year = const Value.absent(),
+    this.genreIds = const Value.absent(),
+    this.moods = const Value.absent(),
+    this.themes = const Value.absent(),
+    this.keywords = const Value.absent(),
+    this.director = const Value.absent(),
+    this.castNames = const Value.absent(),
+    this.franchise = const Value.absent(),
+    this.franchiseOrder = const Value.absent(),
+    this.warnViolence = const Value.absent(),
+    this.warnSex = const Value.absent(),
+    this.warnLanguage = const Value.absent(),
+    this.warnFear = const Value.absent(),
+    this.ageRating = const Value.absent(),
+    this.summary = const Value.absent(),
+    this.summaryLang = const Value.absent(),
+    this.confidence = const Value.absent(),
+    this.source = const Value.absent(),
+    this.userEdited = const Value.absent(),
+    this.model = const Value.absent(),
+    this.schemaVersion = const Value.absent(),
+    this.deviceId = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : workKey = Value(workKey),
+       type = Value(type),
+       title = Value(title);
+  static Insertable<WorkEnrichmentData> custom({
+    Expression<String>? workKey,
+    Expression<String>? type,
+    Expression<String>? title,
+    Expression<String>? originalTitle,
+    Expression<int>? year,
+    Expression<String>? genreIds,
+    Expression<String>? moods,
+    Expression<String>? themes,
+    Expression<String>? keywords,
+    Expression<String>? director,
+    Expression<String>? castNames,
+    Expression<String>? franchise,
+    Expression<int>? franchiseOrder,
+    Expression<int>? warnViolence,
+    Expression<int>? warnSex,
+    Expression<int>? warnLanguage,
+    Expression<int>? warnFear,
+    Expression<String>? ageRating,
+    Expression<String>? summary,
+    Expression<String>? summaryLang,
+    Expression<double>? confidence,
+    Expression<String>? source,
+    Expression<bool>? userEdited,
+    Expression<String>? model,
+    Expression<int>? schemaVersion,
+    Expression<String>? deviceId,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (workKey != null) 'work_key': workKey,
+      if (type != null) 'type': type,
+      if (title != null) 'title': title,
+      if (originalTitle != null) 'original_title': originalTitle,
+      if (year != null) 'year': year,
+      if (genreIds != null) 'genre_ids': genreIds,
+      if (moods != null) 'moods': moods,
+      if (themes != null) 'themes': themes,
+      if (keywords != null) 'keywords': keywords,
+      if (director != null) 'director': director,
+      if (castNames != null) 'cast_names': castNames,
+      if (franchise != null) 'franchise': franchise,
+      if (franchiseOrder != null) 'franchise_order': franchiseOrder,
+      if (warnViolence != null) 'warn_violence': warnViolence,
+      if (warnSex != null) 'warn_sex': warnSex,
+      if (warnLanguage != null) 'warn_language': warnLanguage,
+      if (warnFear != null) 'warn_fear': warnFear,
+      if (ageRating != null) 'age_rating': ageRating,
+      if (summary != null) 'summary': summary,
+      if (summaryLang != null) 'summary_lang': summaryLang,
+      if (confidence != null) 'confidence': confidence,
+      if (source != null) 'source': source,
+      if (userEdited != null) 'user_edited': userEdited,
+      if (model != null) 'model': model,
+      if (schemaVersion != null) 'schema_version': schemaVersion,
+      if (deviceId != null) 'device_id': deviceId,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  WorkEnrichmentCompanion copyWith({
+    Value<String>? workKey,
+    Value<String>? type,
+    Value<String>? title,
+    Value<String?>? originalTitle,
+    Value<int?>? year,
+    Value<String?>? genreIds,
+    Value<String?>? moods,
+    Value<String?>? themes,
+    Value<String?>? keywords,
+    Value<String?>? director,
+    Value<String?>? castNames,
+    Value<String?>? franchise,
+    Value<int?>? franchiseOrder,
+    Value<int?>? warnViolence,
+    Value<int?>? warnSex,
+    Value<int?>? warnLanguage,
+    Value<int?>? warnFear,
+    Value<String?>? ageRating,
+    Value<String?>? summary,
+    Value<String?>? summaryLang,
+    Value<double?>? confidence,
+    Value<String>? source,
+    Value<bool>? userEdited,
+    Value<String?>? model,
+    Value<int>? schemaVersion,
+    Value<String?>? deviceId,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return WorkEnrichmentCompanion(
+      workKey: workKey ?? this.workKey,
+      type: type ?? this.type,
+      title: title ?? this.title,
+      originalTitle: originalTitle ?? this.originalTitle,
+      year: year ?? this.year,
+      genreIds: genreIds ?? this.genreIds,
+      moods: moods ?? this.moods,
+      themes: themes ?? this.themes,
+      keywords: keywords ?? this.keywords,
+      director: director ?? this.director,
+      castNames: castNames ?? this.castNames,
+      franchise: franchise ?? this.franchise,
+      franchiseOrder: franchiseOrder ?? this.franchiseOrder,
+      warnViolence: warnViolence ?? this.warnViolence,
+      warnSex: warnSex ?? this.warnSex,
+      warnLanguage: warnLanguage ?? this.warnLanguage,
+      warnFear: warnFear ?? this.warnFear,
+      ageRating: ageRating ?? this.ageRating,
+      summary: summary ?? this.summary,
+      summaryLang: summaryLang ?? this.summaryLang,
+      confidence: confidence ?? this.confidence,
+      source: source ?? this.source,
+      userEdited: userEdited ?? this.userEdited,
+      model: model ?? this.model,
+      schemaVersion: schemaVersion ?? this.schemaVersion,
+      deviceId: deviceId ?? this.deviceId,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (workKey.present) {
+      map['work_key'] = Variable<String>(workKey.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (originalTitle.present) {
+      map['original_title'] = Variable<String>(originalTitle.value);
+    }
+    if (year.present) {
+      map['year'] = Variable<int>(year.value);
+    }
+    if (genreIds.present) {
+      map['genre_ids'] = Variable<String>(genreIds.value);
+    }
+    if (moods.present) {
+      map['moods'] = Variable<String>(moods.value);
+    }
+    if (themes.present) {
+      map['themes'] = Variable<String>(themes.value);
+    }
+    if (keywords.present) {
+      map['keywords'] = Variable<String>(keywords.value);
+    }
+    if (director.present) {
+      map['director'] = Variable<String>(director.value);
+    }
+    if (castNames.present) {
+      map['cast_names'] = Variable<String>(castNames.value);
+    }
+    if (franchise.present) {
+      map['franchise'] = Variable<String>(franchise.value);
+    }
+    if (franchiseOrder.present) {
+      map['franchise_order'] = Variable<int>(franchiseOrder.value);
+    }
+    if (warnViolence.present) {
+      map['warn_violence'] = Variable<int>(warnViolence.value);
+    }
+    if (warnSex.present) {
+      map['warn_sex'] = Variable<int>(warnSex.value);
+    }
+    if (warnLanguage.present) {
+      map['warn_language'] = Variable<int>(warnLanguage.value);
+    }
+    if (warnFear.present) {
+      map['warn_fear'] = Variable<int>(warnFear.value);
+    }
+    if (ageRating.present) {
+      map['age_rating'] = Variable<String>(ageRating.value);
+    }
+    if (summary.present) {
+      map['summary'] = Variable<String>(summary.value);
+    }
+    if (summaryLang.present) {
+      map['summary_lang'] = Variable<String>(summaryLang.value);
+    }
+    if (confidence.present) {
+      map['confidence'] = Variable<double>(confidence.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (userEdited.present) {
+      map['user_edited'] = Variable<bool>(userEdited.value);
+    }
+    if (model.present) {
+      map['model'] = Variable<String>(model.value);
+    }
+    if (schemaVersion.present) {
+      map['schema_version'] = Variable<int>(schemaVersion.value);
+    }
+    if (deviceId.present) {
+      map['device_id'] = Variable<String>(deviceId.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WorkEnrichmentCompanion(')
+          ..write('workKey: $workKey, ')
+          ..write('type: $type, ')
+          ..write('title: $title, ')
+          ..write('originalTitle: $originalTitle, ')
+          ..write('year: $year, ')
+          ..write('genreIds: $genreIds, ')
+          ..write('moods: $moods, ')
+          ..write('themes: $themes, ')
+          ..write('keywords: $keywords, ')
+          ..write('director: $director, ')
+          ..write('castNames: $castNames, ')
+          ..write('franchise: $franchise, ')
+          ..write('franchiseOrder: $franchiseOrder, ')
+          ..write('warnViolence: $warnViolence, ')
+          ..write('warnSex: $warnSex, ')
+          ..write('warnLanguage: $warnLanguage, ')
+          ..write('warnFear: $warnFear, ')
+          ..write('ageRating: $ageRating, ')
+          ..write('summary: $summary, ')
+          ..write('summaryLang: $summaryLang, ')
+          ..write('confidence: $confidence, ')
+          ..write('source: $source, ')
+          ..write('userEdited: $userEdited, ')
+          ..write('model: $model, ')
+          ..write('schemaVersion: $schemaVersion, ')
+          ..write('deviceId: $deviceId, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -10791,6 +12319,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $BackupRestoreJournalTable backupRestoreJournal =
       $BackupRestoreJournalTable(this);
   late final $M3uIdentitiesTable m3uIdentities = $M3uIdentitiesTable(this);
+  late final $WorkEnrichmentTable workEnrichment = $WorkEnrichmentTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -10818,6 +12347,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     categoryPrefs,
     backupRestoreJournal,
     m3uIdentities,
+    workEnrichment,
   ];
 }
 
@@ -11598,6 +13128,7 @@ typedef $$ChannelsTableCreateCompanionBuilder =
       Value<String?> containerExtension,
       Value<String?> epgChannelId,
       Value<String?> searchText,
+      Value<String?> workKey,
       Value<int> rowid,
     });
 typedef $$ChannelsTableUpdateCompanionBuilder =
@@ -11623,6 +13154,7 @@ typedef $$ChannelsTableUpdateCompanionBuilder =
       Value<String?> containerExtension,
       Value<String?> epgChannelId,
       Value<String?> searchText,
+      Value<String?> workKey,
       Value<int> rowid,
     });
 
@@ -11777,6 +13309,11 @@ class $$ChannelsTableFilterComposer
 
   ColumnFilters<String> get searchText => $composableBuilder(
     column: $table.searchText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get workKey => $composableBuilder(
+    column: $table.workKey,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -11938,6 +13475,11 @@ class $$ChannelsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get workKey => $composableBuilder(
+    column: $table.workKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$CategoriesTableOrderingComposer get categoryId {
     final $$CategoriesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -12047,6 +13589,9 @@ class $$ChannelsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get workKey =>
+      $composableBuilder(column: $table.workKey, builder: (column) => column);
+
   $$CategoriesTableAnnotationComposer get categoryId {
     final $$CategoriesTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -12145,6 +13690,7 @@ class $$ChannelsTableTableManager
                 Value<String?> containerExtension = const Value.absent(),
                 Value<String?> epgChannelId = const Value.absent(),
                 Value<String?> searchText = const Value.absent(),
+                Value<String?> workKey = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ChannelsCompanion(
                 accountId: accountId,
@@ -12168,6 +13714,7 @@ class $$ChannelsTableTableManager
                 containerExtension: containerExtension,
                 epgChannelId: epgChannelId,
                 searchText: searchText,
+                workKey: workKey,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -12193,6 +13740,7 @@ class $$ChannelsTableTableManager
                 Value<String?> containerExtension = const Value.absent(),
                 Value<String?> epgChannelId = const Value.absent(),
                 Value<String?> searchText = const Value.absent(),
+                Value<String?> workKey = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ChannelsCompanion.insert(
                 accountId: accountId,
@@ -12216,6 +13764,7 @@ class $$ChannelsTableTableManager
                 containerExtension: containerExtension,
                 epgChannelId: epgChannelId,
                 searchText: searchText,
+                workKey: workKey,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -16759,6 +18308,646 @@ typedef $$M3uIdentitiesTableProcessedTableManager =
       M3uIdentity,
       PrefetchHooks Function()
     >;
+typedef $$WorkEnrichmentTableCreateCompanionBuilder =
+    WorkEnrichmentCompanion Function({
+      required String workKey,
+      required String type,
+      required String title,
+      Value<String?> originalTitle,
+      Value<int?> year,
+      Value<String?> genreIds,
+      Value<String?> moods,
+      Value<String?> themes,
+      Value<String?> keywords,
+      Value<String?> director,
+      Value<String?> castNames,
+      Value<String?> franchise,
+      Value<int?> franchiseOrder,
+      Value<int?> warnViolence,
+      Value<int?> warnSex,
+      Value<int?> warnLanguage,
+      Value<int?> warnFear,
+      Value<String?> ageRating,
+      Value<String?> summary,
+      Value<String?> summaryLang,
+      Value<double?> confidence,
+      Value<String> source,
+      Value<bool> userEdited,
+      Value<String?> model,
+      Value<int> schemaVersion,
+      Value<String?> deviceId,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$WorkEnrichmentTableUpdateCompanionBuilder =
+    WorkEnrichmentCompanion Function({
+      Value<String> workKey,
+      Value<String> type,
+      Value<String> title,
+      Value<String?> originalTitle,
+      Value<int?> year,
+      Value<String?> genreIds,
+      Value<String?> moods,
+      Value<String?> themes,
+      Value<String?> keywords,
+      Value<String?> director,
+      Value<String?> castNames,
+      Value<String?> franchise,
+      Value<int?> franchiseOrder,
+      Value<int?> warnViolence,
+      Value<int?> warnSex,
+      Value<int?> warnLanguage,
+      Value<int?> warnFear,
+      Value<String?> ageRating,
+      Value<String?> summary,
+      Value<String?> summaryLang,
+      Value<double?> confidence,
+      Value<String> source,
+      Value<bool> userEdited,
+      Value<String?> model,
+      Value<int> schemaVersion,
+      Value<String?> deviceId,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$WorkEnrichmentTableFilterComposer
+    extends Composer<_$AppDatabase, $WorkEnrichmentTable> {
+  $$WorkEnrichmentTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get workKey => $composableBuilder(
+    column: $table.workKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get originalTitle => $composableBuilder(
+    column: $table.originalTitle,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get year => $composableBuilder(
+    column: $table.year,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get genreIds => $composableBuilder(
+    column: $table.genreIds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get moods => $composableBuilder(
+    column: $table.moods,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get themes => $composableBuilder(
+    column: $table.themes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get keywords => $composableBuilder(
+    column: $table.keywords,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get director => $composableBuilder(
+    column: $table.director,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get castNames => $composableBuilder(
+    column: $table.castNames,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get franchise => $composableBuilder(
+    column: $table.franchise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get franchiseOrder => $composableBuilder(
+    column: $table.franchiseOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get warnViolence => $composableBuilder(
+    column: $table.warnViolence,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get warnSex => $composableBuilder(
+    column: $table.warnSex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get warnLanguage => $composableBuilder(
+    column: $table.warnLanguage,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get warnFear => $composableBuilder(
+    column: $table.warnFear,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ageRating => $composableBuilder(
+    column: $table.ageRating,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get summary => $composableBuilder(
+    column: $table.summary,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get summaryLang => $composableBuilder(
+    column: $table.summaryLang,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get confidence => $composableBuilder(
+    column: $table.confidence,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get userEdited => $composableBuilder(
+    column: $table.userEdited,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get model => $composableBuilder(
+    column: $table.model,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get schemaVersion => $composableBuilder(
+    column: $table.schemaVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get deviceId => $composableBuilder(
+    column: $table.deviceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$WorkEnrichmentTableOrderingComposer
+    extends Composer<_$AppDatabase, $WorkEnrichmentTable> {
+  $$WorkEnrichmentTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get workKey => $composableBuilder(
+    column: $table.workKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get originalTitle => $composableBuilder(
+    column: $table.originalTitle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get year => $composableBuilder(
+    column: $table.year,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get genreIds => $composableBuilder(
+    column: $table.genreIds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get moods => $composableBuilder(
+    column: $table.moods,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get themes => $composableBuilder(
+    column: $table.themes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get keywords => $composableBuilder(
+    column: $table.keywords,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get director => $composableBuilder(
+    column: $table.director,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get castNames => $composableBuilder(
+    column: $table.castNames,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get franchise => $composableBuilder(
+    column: $table.franchise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get franchiseOrder => $composableBuilder(
+    column: $table.franchiseOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get warnViolence => $composableBuilder(
+    column: $table.warnViolence,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get warnSex => $composableBuilder(
+    column: $table.warnSex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get warnLanguage => $composableBuilder(
+    column: $table.warnLanguage,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get warnFear => $composableBuilder(
+    column: $table.warnFear,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ageRating => $composableBuilder(
+    column: $table.ageRating,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get summary => $composableBuilder(
+    column: $table.summary,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get summaryLang => $composableBuilder(
+    column: $table.summaryLang,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get confidence => $composableBuilder(
+    column: $table.confidence,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get userEdited => $composableBuilder(
+    column: $table.userEdited,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get model => $composableBuilder(
+    column: $table.model,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get schemaVersion => $composableBuilder(
+    column: $table.schemaVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get deviceId => $composableBuilder(
+    column: $table.deviceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$WorkEnrichmentTableAnnotationComposer
+    extends Composer<_$AppDatabase, $WorkEnrichmentTable> {
+  $$WorkEnrichmentTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get workKey =>
+      $composableBuilder(column: $table.workKey, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get originalTitle => $composableBuilder(
+    column: $table.originalTitle,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get year =>
+      $composableBuilder(column: $table.year, builder: (column) => column);
+
+  GeneratedColumn<String> get genreIds =>
+      $composableBuilder(column: $table.genreIds, builder: (column) => column);
+
+  GeneratedColumn<String> get moods =>
+      $composableBuilder(column: $table.moods, builder: (column) => column);
+
+  GeneratedColumn<String> get themes =>
+      $composableBuilder(column: $table.themes, builder: (column) => column);
+
+  GeneratedColumn<String> get keywords =>
+      $composableBuilder(column: $table.keywords, builder: (column) => column);
+
+  GeneratedColumn<String> get director =>
+      $composableBuilder(column: $table.director, builder: (column) => column);
+
+  GeneratedColumn<String> get castNames =>
+      $composableBuilder(column: $table.castNames, builder: (column) => column);
+
+  GeneratedColumn<String> get franchise =>
+      $composableBuilder(column: $table.franchise, builder: (column) => column);
+
+  GeneratedColumn<int> get franchiseOrder => $composableBuilder(
+    column: $table.franchiseOrder,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get warnViolence => $composableBuilder(
+    column: $table.warnViolence,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get warnSex =>
+      $composableBuilder(column: $table.warnSex, builder: (column) => column);
+
+  GeneratedColumn<int> get warnLanguage => $composableBuilder(
+    column: $table.warnLanguage,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get warnFear =>
+      $composableBuilder(column: $table.warnFear, builder: (column) => column);
+
+  GeneratedColumn<String> get ageRating =>
+      $composableBuilder(column: $table.ageRating, builder: (column) => column);
+
+  GeneratedColumn<String> get summary =>
+      $composableBuilder(column: $table.summary, builder: (column) => column);
+
+  GeneratedColumn<String> get summaryLang => $composableBuilder(
+    column: $table.summaryLang,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get confidence => $composableBuilder(
+    column: $table.confidence,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<bool> get userEdited => $composableBuilder(
+    column: $table.userEdited,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get model =>
+      $composableBuilder(column: $table.model, builder: (column) => column);
+
+  GeneratedColumn<int> get schemaVersion => $composableBuilder(
+    column: $table.schemaVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get deviceId =>
+      $composableBuilder(column: $table.deviceId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$WorkEnrichmentTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $WorkEnrichmentTable,
+          WorkEnrichmentData,
+          $$WorkEnrichmentTableFilterComposer,
+          $$WorkEnrichmentTableOrderingComposer,
+          $$WorkEnrichmentTableAnnotationComposer,
+          $$WorkEnrichmentTableCreateCompanionBuilder,
+          $$WorkEnrichmentTableUpdateCompanionBuilder,
+          (
+            WorkEnrichmentData,
+            BaseReferences<
+              _$AppDatabase,
+              $WorkEnrichmentTable,
+              WorkEnrichmentData
+            >,
+          ),
+          WorkEnrichmentData,
+          PrefetchHooks Function()
+        > {
+  $$WorkEnrichmentTableTableManager(
+    _$AppDatabase db,
+    $WorkEnrichmentTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$WorkEnrichmentTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$WorkEnrichmentTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$WorkEnrichmentTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> workKey = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> originalTitle = const Value.absent(),
+                Value<int?> year = const Value.absent(),
+                Value<String?> genreIds = const Value.absent(),
+                Value<String?> moods = const Value.absent(),
+                Value<String?> themes = const Value.absent(),
+                Value<String?> keywords = const Value.absent(),
+                Value<String?> director = const Value.absent(),
+                Value<String?> castNames = const Value.absent(),
+                Value<String?> franchise = const Value.absent(),
+                Value<int?> franchiseOrder = const Value.absent(),
+                Value<int?> warnViolence = const Value.absent(),
+                Value<int?> warnSex = const Value.absent(),
+                Value<int?> warnLanguage = const Value.absent(),
+                Value<int?> warnFear = const Value.absent(),
+                Value<String?> ageRating = const Value.absent(),
+                Value<String?> summary = const Value.absent(),
+                Value<String?> summaryLang = const Value.absent(),
+                Value<double?> confidence = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<bool> userEdited = const Value.absent(),
+                Value<String?> model = const Value.absent(),
+                Value<int> schemaVersion = const Value.absent(),
+                Value<String?> deviceId = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => WorkEnrichmentCompanion(
+                workKey: workKey,
+                type: type,
+                title: title,
+                originalTitle: originalTitle,
+                year: year,
+                genreIds: genreIds,
+                moods: moods,
+                themes: themes,
+                keywords: keywords,
+                director: director,
+                castNames: castNames,
+                franchise: franchise,
+                franchiseOrder: franchiseOrder,
+                warnViolence: warnViolence,
+                warnSex: warnSex,
+                warnLanguage: warnLanguage,
+                warnFear: warnFear,
+                ageRating: ageRating,
+                summary: summary,
+                summaryLang: summaryLang,
+                confidence: confidence,
+                source: source,
+                userEdited: userEdited,
+                model: model,
+                schemaVersion: schemaVersion,
+                deviceId: deviceId,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String workKey,
+                required String type,
+                required String title,
+                Value<String?> originalTitle = const Value.absent(),
+                Value<int?> year = const Value.absent(),
+                Value<String?> genreIds = const Value.absent(),
+                Value<String?> moods = const Value.absent(),
+                Value<String?> themes = const Value.absent(),
+                Value<String?> keywords = const Value.absent(),
+                Value<String?> director = const Value.absent(),
+                Value<String?> castNames = const Value.absent(),
+                Value<String?> franchise = const Value.absent(),
+                Value<int?> franchiseOrder = const Value.absent(),
+                Value<int?> warnViolence = const Value.absent(),
+                Value<int?> warnSex = const Value.absent(),
+                Value<int?> warnLanguage = const Value.absent(),
+                Value<int?> warnFear = const Value.absent(),
+                Value<String?> ageRating = const Value.absent(),
+                Value<String?> summary = const Value.absent(),
+                Value<String?> summaryLang = const Value.absent(),
+                Value<double?> confidence = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<bool> userEdited = const Value.absent(),
+                Value<String?> model = const Value.absent(),
+                Value<int> schemaVersion = const Value.absent(),
+                Value<String?> deviceId = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => WorkEnrichmentCompanion.insert(
+                workKey: workKey,
+                type: type,
+                title: title,
+                originalTitle: originalTitle,
+                year: year,
+                genreIds: genreIds,
+                moods: moods,
+                themes: themes,
+                keywords: keywords,
+                director: director,
+                castNames: castNames,
+                franchise: franchise,
+                franchiseOrder: franchiseOrder,
+                warnViolence: warnViolence,
+                warnSex: warnSex,
+                warnLanguage: warnLanguage,
+                warnFear: warnFear,
+                ageRating: ageRating,
+                summary: summary,
+                summaryLang: summaryLang,
+                confidence: confidence,
+                source: source,
+                userEdited: userEdited,
+                model: model,
+                schemaVersion: schemaVersion,
+                deviceId: deviceId,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$WorkEnrichmentTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $WorkEnrichmentTable,
+      WorkEnrichmentData,
+      $$WorkEnrichmentTableFilterComposer,
+      $$WorkEnrichmentTableOrderingComposer,
+      $$WorkEnrichmentTableAnnotationComposer,
+      $$WorkEnrichmentTableCreateCompanionBuilder,
+      $$WorkEnrichmentTableUpdateCompanionBuilder,
+      (
+        WorkEnrichmentData,
+        BaseReferences<_$AppDatabase, $WorkEnrichmentTable, WorkEnrichmentData>,
+      ),
+      WorkEnrichmentData,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -16810,6 +18999,8 @@ class $AppDatabaseManager {
       $$BackupRestoreJournalTableTableManager(_db, _db.backupRestoreJournal);
   $$M3uIdentitiesTableTableManager get m3uIdentities =>
       $$M3uIdentitiesTableTableManager(_db, _db.m3uIdentities);
+  $$WorkEnrichmentTableTableManager get workEnrichment =>
+      $$WorkEnrichmentTableTableManager(_db, _db.workEnrichment);
 }
 
 // **************************************************************************

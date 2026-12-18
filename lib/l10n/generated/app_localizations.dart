@@ -3379,6 +3379,78 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Linux\'ta güncellemeyi LifeOS Mağaza ya da paket yöneticisi kurar.'**
   String get updateLinuxStore;
+
+  /// No description provided for @worksTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Katalog bilgisi (yapay zeka)'**
+  String get worksTitle;
+
+  /// No description provided for @worksDescription.
+  ///
+  /// In tr, this message translates to:
+  /// **'Seçili model her film ve dizinin türünü, ruh halini, serisini, içerik uyarılarını ve kısa özetini çıkarır. Aynı eserin tüm kopyaları (4K, [TR], [DE]) tek kaydı paylaşır; tür filtresi, öneriler ve arama bu bilgiyi kullanır.'**
+  String get worksDescription;
+
+  /// No description provided for @worksProgress.
+  ///
+  /// In tr, this message translates to:
+  /// **'{done} / {total} eser'**
+  String worksProgress(int done, int total);
+
+  /// No description provided for @worksRemaining.
+  ///
+  /// In tr, this message translates to:
+  /// **'kalan ~{time}'**
+  String worksRemaining(String time);
+
+  /// No description provided for @worksAdded.
+  ///
+  /// In tr, this message translates to:
+  /// **'bu turda {count} eser tanındı'**
+  String worksAdded(int count);
+
+  /// No description provided for @worksHoursMinutes.
+  ///
+  /// In tr, this message translates to:
+  /// **'{hours} sa {minutes} dk'**
+  String worksHoursMinutes(int hours, int minutes);
+
+  /// No description provided for @worksMinutes.
+  ///
+  /// In tr, this message translates to:
+  /// **'{minutes} dk'**
+  String worksMinutes(int minutes);
+
+  /// No description provided for @worksSource.
+  ///
+  /// In tr, this message translates to:
+  /// **'Model: {source}'**
+  String worksSource(String source);
+
+  /// No description provided for @worksNeedsModel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gemini anahtarı girin ya da masaüstünde bir CLI seçin.'**
+  String get worksNeedsModel;
+
+  /// No description provided for @worksFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Durdu: {reason}'**
+  String worksFailed(String reason);
+
+  /// No description provided for @worksStart.
+  ///
+  /// In tr, this message translates to:
+  /// **'Başlat'**
+  String get worksStart;
+
+  /// No description provided for @worksStop.
+  ///
+  /// In tr, this message translates to:
+  /// **'Durdur'**
+  String get worksStop;
 }
 
 class _AppLocalizationsDelegate

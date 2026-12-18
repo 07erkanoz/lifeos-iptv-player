@@ -33,6 +33,14 @@ class GeminiService {
   final AiCliBackend? _cli;
 
   bool get usesCli => _cli != null;
+
+  /// Provenance label stored with AI knowledge ("claude:sonnet",
+  /// "gemini:gemini-3.8-flash").
+  String get modelLabel {
+    final cli = _cli;
+    if (cli != null) return '${cli.provider.id}:${cli.model ?? 'default'}';
+    return 'gemini:${AiModelPolicy.catalogEnrichment}';
+  }
   bool get hasApiKey => _apiKey.isNotEmpty;
   bool get _canGenerate => _apiKey.isNotEmpty || _cli != null;
 
@@ -66,6 +74,7 @@ class GeminiService {
     required Map<String, dynamic> data,
     Options? options,
     bool allowCli = true,
+    Duration cliTimeout = const Duration(seconds: 60),
   }) async {
     if (_disposed) throw const AiRequestException('service_disposed');
     final operation = AiOperation.current;
@@ -77,6 +86,7 @@ class GeminiService {
         !data.containsKey('tools')) {
       final text = await cli.generate(
         AiCliBackend.promptFromGeminiPayload(data),
+        timeout: cliTimeout,
       );
       operation?.checkActive();
       return Response(
@@ -3172,6 +3182,145 @@ Respond with JSON only, matching the schema:
       return null;
     }
   }
+
+  /// AI knowledge for a batch of works (Faz 1 enrichment v2). Each item
+  /// carries an opaque `id`; results echo it. Runs through the selected
+  /// CLI when there is one (user-started job), else Gemini.
+  Future<List<Map<String, dynamic>>?> enrichWorksBatch(
+    List<Map<String, dynamic>> items, {
+    String targetLanguage = 'tr',
+  }) async {
+    if (!_canGenerate || items.isEmpty) return null;
+    try {
+      final res = await _post(
+        '$_endpoint/${AiModelPolicy.catalogEnrichment}:generateContent',
+        options: Options(receiveTimeout: const Duration(seconds: 90)),
+        // ~60 items of structured JSON: a CLI turn takes 1–3 minutes.
+        cliTimeout: const Duration(minutes: 5),
+        data: {
+          'systemInstruction': {
+            'parts': [
+              {'text': _workEnrichSystemPrompt(targetLanguage)},
+            ],
+          },
+          'contents': [
+            {
+              'role': 'user',
+              'parts': [
+                {'text': 'ITEMS_JSON: ${jsonEncode(items)}'},
+              ],
+            },
+          ],
+          'generationConfig': {
+            'responseMimeType': 'application/json',
+            'responseSchema': _workEnrichSchema,
+            'maxOutputTokens': 16384,
+          },
+        },
+      );
+      final candidates = res.data?['candidates'];
+      if (candidates is! List || candidates.isEmpty) return null;
+      final content = (candidates.first as Map)['content'];
+      if (content is! Map || content['parts'] is! List) return null;
+      final text = readResponseText(content['parts'] as List);
+      if (text == null || text.isEmpty) return null;
+      final start = text.indexOf('{');
+      final end = text.lastIndexOf('}');
+      if (start < 0 || end <= start) return null;
+      final decoded = jsonDecode(text.substring(start, end + 1));
+      if (decoded is! Map || decoded['results'] is! List) return null;
+      return [
+        for (final r in (decoded['results'] as List))
+          if (r is Map) r.cast<String, dynamic>(),
+      ];
+    } catch (e) {
+      _noteFailure('request_or_parse_failure');
+      return null;
+    }
+  }
+
+  static String _workEnrichSystemPrompt(String lang) => '''
+You are a film and TV catalogue expert. For each item in ITEMS_JSON (an IPTV
+catalogue entry: noisy title, maybe year, provider category, genre, cast),
+identify the real work and describe it. Return {"results":[...]} with one
+object per item you can identify, echoing its "id".
+
+Fields:
+- id: the item's id, unchanged.
+- originalTitle: the work's original title (as released).
+- year: release year (first air year for series).
+- genres: 1-4 ids from exactly this list: action, adventure, animation,
+  biography, comedy, crime, documentary, drama, family, fantasy, history,
+  horror, music, mystery, romance, scifi, thriller, war, western, sport.
+- moods: up to 3 short mood words in language "$lang" (e.g. tense, cozy).
+- themes: up to 5 short theme phrases in "$lang".
+- keywords: up to 6 short search keywords in "$lang" (setting, era, subject).
+- director: main director (series: creator), or omit.
+- cast: up to 4 lead actors, comma-separated.
+- franchise: saga/universe name if part of one (e.g. "Harry Potter",
+  "Marvel Cinematic Universe"), else omit; franchiseOrder: its number in
+  chronological watch order within that franchise.
+- warnings: integers 0-3 for violence, sex, language, fear (0 none, 3 strong).
+- age: one of "0+","7+","13+","16+","18+".
+- summary: 1-2 spoiler-free sentences in "$lang".
+- confidence: 0..1 how sure you are this is the right work.
+
+Rules: never invent a work. If the title is ambiguous or unknown, either
+omit the item or give confidence below 0.4 with only the fields you know.
+Titles may carry tags like [DE], [TR SUB], 4K, (2021) or a "Local - Original"
+pair; use them as hints. Output JSON only.
+''';
+
+  static const Map<String, dynamic> _workEnrichSchema = {
+    'type': 'OBJECT',
+    'properties': {
+      'results': {
+        'type': 'ARRAY',
+        'items': {
+          'type': 'OBJECT',
+          'properties': {
+            'id': {'type': 'INTEGER'},
+            'originalTitle': {'type': 'STRING', 'nullable': true},
+            'year': {'type': 'INTEGER', 'nullable': true},
+            'genres': {
+              'type': 'ARRAY',
+              'items': {'type': 'STRING'},
+            },
+            'moods': {
+              'type': 'ARRAY',
+              'items': {'type': 'STRING'},
+            },
+            'themes': {
+              'type': 'ARRAY',
+              'items': {'type': 'STRING'},
+            },
+            'keywords': {
+              'type': 'ARRAY',
+              'items': {'type': 'STRING'},
+            },
+            'director': {'type': 'STRING', 'nullable': true},
+            'cast': {'type': 'STRING', 'nullable': true},
+            'franchise': {'type': 'STRING', 'nullable': true},
+            'franchiseOrder': {'type': 'INTEGER', 'nullable': true},
+            'warnings': {
+              'type': 'OBJECT',
+              'properties': {
+                'violence': {'type': 'INTEGER'},
+                'sex': {'type': 'INTEGER'},
+                'language': {'type': 'INTEGER'},
+                'fear': {'type': 'INTEGER'},
+              },
+            },
+            'age': {'type': 'STRING', 'nullable': true},
+            'summary': {'type': 'STRING', 'nullable': true},
+            'confidence': {'type': 'NUMBER'},
+          },
+          'required': ['id', 'confidence'],
+        },
+      },
+    },
+    'required': ['results'],
+  };
 
   /// Batch-embed [texts] with the Gemini embedding model. Returns one
   /// vector (list of doubles, length [dims]) per input in order, or

@@ -1769,4 +1769,56 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get updateLinuxStore =>
       'Linux\'ta güncellemeyi LifeOS Mağaza ya da paket yöneticisi kurar.';
+
+  @override
+  String get worksTitle => 'Katalog bilgisi (yapay zeka)';
+
+  @override
+  String get worksDescription =>
+      'Seçili model her film ve dizinin türünü, ruh halini, serisini, içerik uyarılarını ve kısa özetini çıkarır. Aynı eserin tüm kopyaları (4K, [TR], [DE]) tek kaydı paylaşır; tür filtresi, öneriler ve arama bu bilgiyi kullanır.';
+
+  @override
+  String worksProgress(int done, int total) {
+    return '$done / $total eser';
+  }
+
+  @override
+  String worksRemaining(String time) {
+    return 'kalan ~$time';
+  }
+
+  @override
+  String worksAdded(int count) {
+    return 'bu turda $count eser tanındı';
+  }
+
+  @override
+  String worksHoursMinutes(int hours, int minutes) {
+    return '$hours sa $minutes dk';
+  }
+
+  @override
+  String worksMinutes(int minutes) {
+    return '$minutes dk';
+  }
+
+  @override
+  String worksSource(String source) {
+    return 'Model: $source';
+  }
+
+  @override
+  String get worksNeedsModel =>
+      'Gemini anahtarı girin ya da masaüstünde bir CLI seçin.';
+
+  @override
+  String worksFailed(String reason) {
+    return 'Durdu: $reason';
+  }
+
+  @override
+  String get worksStart => 'Başlat';
+
+  @override
+  String get worksStop => 'Durdur';
 }
