@@ -1,6 +1,8 @@
 import 'package:lifeostv/core/managed_player.dart';
 import 'dart:async';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:lifeostv/core/platform_helper.dart';
 import 'package:lifeostv/data/services/youtube_trailer_service.dart';
@@ -9,7 +11,40 @@ import 'package:lifeostv/utils/youtube_trailer.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:video_player/video_player.dart' as native;
+import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
+import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
+
+/// Android and iOS play trailers through YouTube's own embedded player.
+/// YouTube stopped serving plain stream URLs to the clients
+/// youtube_explode impersonates (every one now answers 403 or "sign in
+/// to confirm you're not a bot"), so extraction can no longer feed the
+/// native decoder there. The embed is the supported path and needs no
+/// key; it wants a real https origin as referrer or it shows error 153.
+bool get trailerUsesEmbed =>
+    !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+
+const _embedOrigin = 'https://lifeos.com.tr';
+
+String youtubeEmbedHtml(String videoId) {
+  final src = Uri.https('www.youtube.com', '/embed/$videoId', {
+    'autoplay': '1',
+    'playsinline': '1',
+    'rel': '0',
+    'modestbranding': '1',
+    'fs': '1',
+    'enablejsapi': '1',
+    'origin': _embedOrigin,
+  });
+  return '''<!DOCTYPE html><html><head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}
+iframe{position:absolute;inset:0;border:0;width:100%;height:100%}</style>
+</head><body><iframe src="$src"
+allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+</body></html>''';
+}
 
 ({double width, double height}) computeExpandedTrailerSize(
   Size viewport, {
@@ -65,7 +100,7 @@ class _ExpandedTrailerDialog extends StatefulWidget {
 class _ExpandedTrailerDialogState extends State<_ExpandedTrailerDialog> {
   final FocusNode _closeFocus = FocusNode(debugLabel: 'TrailerClose');
   final FocusNode _retryFocus = FocusNode(debugLabel: 'TrailerRetry');
-  native.VideoPlayerController? _nativePlayer;
+  WebViewController? _webView;
   Player? _mediaPlayer;
   VideoController? _mediaController;
   StreamSubscription<String>? _errorSubscription;
@@ -98,8 +133,11 @@ class _ExpandedTrailerDialogState extends State<_ExpandedTrailerDialog> {
     _startupTimer = null;
     _errorSubscription?.cancel();
     _errorSubscription = null;
-    _nativePlayer?.dispose();
-    _nativePlayer = null;
+    final web = _webView;
+    _webView = null;
+    // Blank the page so the embed's audio stops before the platform
+    // view is torn down.
+    if (web != null) unawaited(web.loadHtmlString('').catchError((_) {}));
     _mediaPlayer?.dispose();
     _mediaPlayer = null;
     _mediaController = null;
@@ -115,15 +153,35 @@ class _ExpandedTrailerDialogState extends State<_ExpandedTrailerDialog> {
     });
     try {
       if (widget.channelType == 'live') throw StateError('No live trailer');
+      final service = YouTubeTrailerService.instance;
+      if (trailerUsesEmbed) {
+        final id = await service
+            .resolveVideoId(
+              directRef: widget.directTrailerRef,
+              title: widget.searchTitle,
+              year: widget.searchYear,
+            )
+            .timeout(const Duration(seconds: 10), onTimeout: () => null);
+        if (!mounted || request != _request) return;
+        if (id == null) throw StateError('No trailer found');
+        _webView = await _createEmbed(id);
+        if (!mounted || request != _request) return;
+        setState(() {
+          _loading = false;
+          _playing = true;
+        });
+        return;
+      }
+
       String? url;
       final ref = widget.directTrailerRef;
       if (ref != null && ref.trim().isNotEmpty) {
-        url = await YouTubeTrailerService.instance
+        url = await service
             .extractStreamUrl(ref, requireAudio: true)
             .timeout(const Duration(seconds: 8), onTimeout: () => null);
       }
       if (url == null && widget.searchTitle.trim().isNotEmpty) {
-        url = await YouTubeTrailerService.instance
+        url = await service
             .extractStreamUrlForQuery(
               widget.searchTitle,
               year: widget.searchYear,
@@ -132,41 +190,26 @@ class _ExpandedTrailerDialogState extends State<_ExpandedTrailerDialog> {
             .timeout(const Duration(seconds: 12), onTimeout: () => null);
       }
       if (!mounted || request != _request) return;
-      if (url == null) throw StateError('No playable audio-video trailer');
-
-      if (PlatformHelper.isTV) {
-        // Android TV uses the same platform decoder as VOD.
-        final player = native.VideoPlayerController.networkUrl(Uri.parse(url));
-        _nativePlayer = player;
-        player.addListener(() {
-          if (mounted && request == _request && player.value.hasError) {
-            _showFailure();
-          }
-        });
-        await player.initialize().timeout(const Duration(seconds: 15));
-        if (!mounted || request != _request) return;
-        await player.setLooping(true);
-        await player.play();
-        _startupTimer = Timer(const Duration(seconds: 12), () {
-          if (mounted &&
-              request == _request &&
-              _playing &&
-              player.value.position == Duration.zero) {
-            _showFailure();
-          }
-        });
-      } else {
-        final player = ManagedPlayer();
-        _mediaPlayer = player;
-        _mediaController = VideoController(player);
-        _errorSubscription = player.stream.error.listen((_) {
-          if (mounted && request == _request) _showFailure();
-        });
-        await player.setPlaylistMode(PlaylistMode.loop);
-        await player
-            .open(Media(url), play: true)
-            .timeout(const Duration(seconds: 15));
+      if (url == null) {
+        // Nothing can play it in-app: open YouTube instead of showing an
+        // error the user can do nothing about.
+        await _openOnYouTube();
+        if (mounted) Navigator.of(context).pop();
+        return;
       }
+
+      final player = ManagedPlayer();
+      _mediaPlayer = player;
+      _mediaController = VideoController(player);
+      _errorSubscription = player.stream.error.listen((_) {
+        if (mounted && request == _request) _showFailure();
+      });
+      await player.setPlaylistMode(PlaylistMode.loop);
+      await player
+          .open(Media(url), play: true)
+          .timeout(Duration(
+            seconds: YouTubeTrailerService.isWatchUrl(url) ? 25 : 15,
+          ));
       if (!mounted || request != _request || _failed) return;
       setState(() {
         _loading = false;
@@ -175,6 +218,50 @@ class _ExpandedTrailerDialogState extends State<_ExpandedTrailerDialog> {
     } catch (_) {
       if (mounted && request == _request) _showFailure();
     }
+  }
+
+  Future<WebViewController> _createEmbed(String videoId) async {
+    final PlatformWebViewControllerCreationParams params =
+        WebViewPlatform.instance is WebKitWebViewPlatform
+        ? WebKitWebViewControllerCreationParams(
+            allowsInlineMediaPlayback: true,
+            mediaTypesRequiringUserAction: const {},
+          )
+        : const PlatformWebViewControllerCreationParams();
+    final controller = WebViewController.fromPlatformCreationParams(params);
+    await controller.setJavaScriptMode(JavaScriptMode.unrestricted);
+    await controller.setBackgroundColor(Colors.black);
+    final platform = controller.platform;
+    if (platform is AndroidWebViewController) {
+      await platform.setMediaPlaybackRequiresUserGesture(false);
+    }
+    await controller.setNavigationDelegate(
+      NavigationDelegate(
+        // Taps on "Watch on YouTube" / channel links leave the embed:
+        // send them to the YouTube app instead of navigating the dialog.
+        onNavigationRequest: (request) {
+          final uri = Uri.tryParse(request.url);
+          final internal = request.url == 'about:blank' ||
+              request.url.startsWith('data:') ||
+              (uri != null &&
+                  (uri.path.startsWith('/embed/') ||
+                      uri.host == 'lifeos.com.tr'));
+          if (internal || !request.isMainFrame) {
+            return NavigationDecision.navigate;
+          }
+          unawaited(
+            launchUrl(uri!, mode: LaunchMode.externalApplication)
+                .catchError((_) => false),
+          );
+          return NavigationDecision.prevent;
+        },
+      ),
+    );
+    await controller.loadHtmlString(
+      youtubeEmbedHtml(videoId),
+      baseUrl: _embedOrigin,
+    );
+    return controller;
   }
 
   void _showFailure() {
@@ -194,12 +281,11 @@ class _ExpandedTrailerDialogState extends State<_ExpandedTrailerDialog> {
 
   Future<void> _togglePlayback() async {
     if (_loading || _failed) return;
-    if (_nativePlayer != null) {
-      if (_playing) {
-        await _nativePlayer!.pause();
-      } else {
-        await _nativePlayer!.play();
-      }
+    if (_webView != null) {
+      await _webView!.runJavaScript(
+        "document.querySelector('iframe').contentWindow.postMessage("
+        "JSON.stringify({event:'command',func:'${_playing ? 'pauseVideo' : 'playVideo'}',args:[]}),'*')",
+      );
     } else if (_mediaPlayer != null) {
       await _mediaPlayer!.playOrPause();
     }
@@ -231,8 +317,8 @@ class _ExpandedTrailerDialogState extends State<_ExpandedTrailerDialog> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                if (_nativePlayer?.value.isInitialized == true)
-                  native.VideoPlayer(_nativePlayer!)
+                if (_webView != null && !_failed)
+                  WebViewWidget(controller: _webView!)
                 else if (_mediaController != null && !_failed)
                   Video(
                     controller: _mediaController!,
@@ -270,7 +356,11 @@ class _ExpandedTrailerDialogState extends State<_ExpandedTrailerDialog> {
                       ],
                     ),
                   ),
-                if (!_loading && !_failed)
+                // The embed brings its own controls; only TV remotes, which
+                // can't reach inside the web page, need our toggle there.
+                if (!_loading &&
+                    !_failed &&
+                    (_webView == null || PlatformHelper.isTV))
                   Align(
                     alignment: Alignment.bottomCenter,
                     child: IconButton.filledTonal(

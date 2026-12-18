@@ -1,3 +1,7 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+
 enum AppThemeMode { system, light, dark }
 enum AppLanguage { system, en, tr, de, fr, es, ar, ru, ku }
 enum StreamQuality { auto, high, medium, low }
@@ -69,6 +73,12 @@ class AppSettings {
   // before. Read by [AppSettings.hasAiKey] so callers don't have to
   // repeat the empty-string check.
   final String? geminiApiKey;
+
+  // Desktop only: a signed-in coding-agent CLI ('claude', 'codex', 'agy')
+  // that answers the AI text features instead of the Gemini API. 'none'
+  // keeps the Gemini key path. [aiCliModel] empty = the CLI's default.
+  final String aiCliProvider;
+  final String? aiCliModel;
   final String subtitlePreferredLanguage; // ISO 639-1 code (e.g., 'tr', 'en')
 
   // Subtitle appearance
@@ -162,6 +172,8 @@ class AppSettings {
     this.lastDigestDismissedAt,
     this.opensubtitlesApiKey,
     this.geminiApiKey,
+    this.aiCliProvider = 'none',
+    this.aiCliModel,
     this.subtitlePreferredLanguage = 'tr',
     this.subtitleFontSize = 55,
     this.subtitleColor = '#FFFFFF',
@@ -200,6 +212,8 @@ class AppSettings {
     String? opensubtitlesApiKey,
     String? geminiApiKey,
     bool clearGeminiApiKey = false,
+    String? aiCliProvider,
+    String? aiCliModel,
     String? subtitlePreferredLanguage,
     int? subtitleFontSize,
     String? subtitleColor,
@@ -242,6 +256,8 @@ class AppSettings {
       geminiApiKey: clearGeminiApiKey
           ? null
           : (geminiApiKey ?? this.geminiApiKey),
+      aiCliProvider: aiCliProvider ?? this.aiCliProvider,
+      aiCliModel: aiCliModel ?? this.aiCliModel,
       subtitlePreferredLanguage: subtitlePreferredLanguage ?? this.subtitlePreferredLanguage,
       subtitleFontSize: subtitleFontSize ?? this.subtitleFontSize,
       subtitleColor: subtitleColor ?? this.subtitleColor,
@@ -274,6 +290,17 @@ class AppSettings {
   /// When `false`, the corresponding UI entries hide rather than
   /// showing a disabled state — there's no per-feature "you can do
   /// this if you add a key" nag.
+  ///
+  /// Also true on desktop when a coding-agent CLI is selected — it
+  /// answers the same text features without a key.
   bool get hasAiKey =>
+      hasGeminiKey ||
+      (aiCliProvider != 'none' &&
+          !kIsWeb &&
+          (Platform.isLinux || Platform.isWindows || Platform.isMacOS));
+
+  /// Strictly a Gemini key: embeddings, background catalogue enrichment
+  /// and the tool-calling assistant can't run through a CLI.
+  bool get hasGeminiKey =>
       geminiApiKey != null && geminiApiKey!.trim().isNotEmpty;
 }

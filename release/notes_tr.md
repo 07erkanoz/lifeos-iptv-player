@@ -1,4 +1,3 @@
-- Cihazlar arası ayar paylaşımında cihazlar artık birbirini buluyor (1.13.8).
-- Masaüstünde tek LifeOS TV: ikinci kez açılınca açık olan öne gelir.
-- LifeOS Ada'dan bir kanal ya da film doğrudan açılır (`lifeos-tv --oynat live:12345`).
-- Linux'ta çalan yayın sisteme bildirilir (MPRIS): LifeOS Ada, KDE'nin medya denetimleri ve medya tuşları oynat, duraklat ve ileri-geri sarabilir.
+- Fragmanlar yeniden açılıyor. Android'de fragman YouTube'un kendi oynatıcısıyla uygulama içinde çalar; YouTube eski yöntemi engellediği için fragman açılmıyordu.
+- Masaüstünde fragman ve arka plan önizlemesi yt-dlp kuruluysa mpv ile oynar (Linux'ta mpv ile birlikte gelir). yt-dlp yoksa fragman tarayıcıda açılır.
+- Masaüstünde yapay zekâ için Gemini anahtarı şart değil: Ayarlar → Yapay zekâ'dan bu bilgisayarda oturum açılmış Claude Code, Codex ya da Antigravity (agy) seçilebilir. Aramalar, kategoriler, öneriler, özetler bu modelle üretilir. "Dene" düğmesi bağlantıyı sınar.

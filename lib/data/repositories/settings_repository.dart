@@ -28,6 +28,8 @@ class SettingsRepository {
   static const _keyParentalPin = 'parental_pin';
   static const _keyOpenSubsApiKey = 'opensubtitles_api_key';
   static const _keyGeminiApiKey = 'gemini_api_key';
+  static const _keyAiCliProvider = 'ai_cli_provider';
+  static const _keyAiCliModel = 'ai_cli_model';
   static const _keySubtitleLang = 'subtitle_preferred_lang';
   static const _keySubtitleFontSize = 'subtitle_font_size';
   static const _keySubtitleColor = 'subtitle_color';
@@ -71,6 +73,8 @@ class SettingsRepository {
       parentalPin: _prefs.getString(_keyParentalPin),
       opensubtitlesApiKey: _prefs.getString(_keyOpenSubsApiKey),
       geminiApiKey: _prefs.getString(_keyGeminiApiKey),
+      aiCliProvider: _prefs.getString(_keyAiCliProvider) ?? 'none',
+      aiCliModel: _prefs.getString(_keyAiCliModel),
       subtitlePreferredLanguage: _prefs.getString(_keySubtitleLang) ?? 'tr',
       subtitleFontSize: _prefs.getInt(_keySubtitleFontSize) ?? 55,
       subtitleColor: _prefs.getString(_keySubtitleColor) ?? '#FFFFFF',
@@ -126,6 +130,13 @@ class SettingsRepository {
       await _prefs.setString(_keyGeminiApiKey, geminiKey);
     } else {
       await _prefs.remove(_keyGeminiApiKey);
+    }
+    await _prefs.setString(_keyAiCliProvider, settings.aiCliProvider);
+    final cliModel = settings.aiCliModel?.trim();
+    if (cliModel != null && cliModel.isNotEmpty) {
+      await _prefs.setString(_keyAiCliModel, cliModel);
+    } else {
+      await _prefs.remove(_keyAiCliModel);
     }
     await _prefs.setString(_keySubtitleLang, settings.subtitlePreferredLanguage);
     await _prefs.setInt(_keySubtitleFontSize, settings.subtitleFontSize);

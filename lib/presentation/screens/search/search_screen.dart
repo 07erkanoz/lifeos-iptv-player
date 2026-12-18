@@ -299,7 +299,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       _searchOperation = operation;
       final aiResults = await operation.withDeadline(
         () => _runAiSearch(trimmed, requestId, gemini, plainAll),
-        const Duration(seconds: 20),
+        // CLI turns are whole agent processes (≈5–15 s each).
+        Duration(seconds: gemini.usesCli ? 60 : 20),
       );
       if (!mounted || requestId != _searchRequestId) {
         return;

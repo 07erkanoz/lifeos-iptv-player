@@ -1686,4 +1686,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playerProgrammeGuide => 'Programme guide';
+
+  @override
+  String get aiCliTitle => 'AI through a CLI (desktop)';
+
+  @override
+  String get aiCliDescription =>
+      'Use Claude Code, Codex or Antigravity (agy), installed and signed in on this computer, for categories, searches and recommendations — no Gemini key needed. Semantic search, background catalogue enrichment and the assistant\'s tools still need a Gemini key.';
+
+  @override
+  String get aiCliProviderLabel => 'Model source';
+
+  @override
+  String get aiCliNotFound => 'not found';
+
+  @override
+  String get aiCliModelLabel => 'Model (empty = CLI default)';
+
+  @override
+  String get aiCliTest => 'Test';
+
+  @override
+  String aiCliTestOk(String seconds) {
+    return 'Answered in $seconds s';
+  }
+
+  @override
+  String aiCliTestFailed(String reason) {
+    return 'The CLI didn\'t answer: $reason';
+  }
 }

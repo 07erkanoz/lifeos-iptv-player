@@ -1,0 +1,395 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:lifeostv/data/services/ai_operation.dart';
+
+/// Coding-agent CLIs the desktop app can borrow a model from. The user is
+/// already signed in to them, so AI features work without a Gemini key:
+/// the CLI runs one non-interactive turn with no tools and prints text.
+enum AiCliProvider {
+  none('none', '', 'Gemini API'),
+  claude('claude', 'claude', 'Claude Code'),
+  codex('codex', 'codex', 'Codex'),
+  antigravity('agy', 'agy', 'Antigravity (agy)');
+
+  const AiCliProvider(this.id, this.command, this.label);
+  final String id;
+  final String command;
+  final String label;
+
+  static AiCliProvider fromId(String? id) => AiCliProvider.values.firstWhere(
+    (p) => p.id == id,
+    orElse: () => AiCliProvider.none,
+  );
+
+  /// Model suggestions shown in settings. Empty string = the CLI's own
+  /// default. Claude's default is its largest model, which is slow for
+  /// search; Sonnet is the balanced pick.
+  List<String> get suggestedModels => switch (this) {
+    AiCliProvider.claude => const ['sonnet', 'haiku', 'opus'],
+    AiCliProvider.codex => const [''],
+    AiCliProvider.antigravity => const [''],
+    AiCliProvider.none => const [],
+  };
+}
+
+/// CLIs only exist on desktop. Phones and TVs keep using the Gemini key.
+bool get aiCliSupported =>
+    !kIsWeb && (Platform.isLinux || Platform.isWindows || Platform.isMacOS);
+
+class AiCliBackend {
+  AiCliBackend(this.provider, {String? model})
+    : model = (model == null || model.trim().isEmpty) ? null : model.trim();
+
+  final AiCliProvider provider;
+  final String? model;
+
+  // Each turn is a whole process (≈4–8 s, a few hundred MB for the Node
+  // CLIs). Two at a time keeps the dashboard rails moving without
+  // starting a dozen agents when several features load together.
+  static int _running = 0;
+  static final List<Completer<void>> _waiting = [];
+  static const int _maxParallel = 2;
+
+  static final Map<AiCliProvider, String?> _resolved = {};
+
+  /// Finds the executable. A desktop session started from the app menu
+  /// often lacks the shell's PATH additions (npm global, ~/.local/bin),
+  /// so the usual install locations are searched too.
+  static Future<String?> locate(AiCliProvider provider) async {
+    if (provider == AiCliProvider.none || !aiCliSupported) return null;
+    if (_resolved.containsKey(provider)) return _resolved[provider];
+    final name = provider.command;
+    String? found;
+    try {
+      final r = await Process.run(
+        Platform.isWindows ? 'where' : 'which',
+        [name],
+      );
+      if (r.exitCode == 0) {
+        final lines = (r.stdout as String)
+            .split(RegExp(r'\r?\n'))
+            .map((l) => l.trim())
+            .where((l) => l.isNotEmpty)
+            .toList();
+        // `where` lists the extensionless npm shim first; prefer a file
+        // Windows can actually start.
+        found = Platform.isWindows
+            ? lines.firstWhere(
+                (l) => RegExp(r'\.(exe|cmd|bat)$', caseSensitive: false)
+                    .hasMatch(l),
+                orElse: () => lines.isEmpty ? '' : lines.first,
+              )
+            : (lines.isEmpty ? null : lines.first);
+        if (found != null && found.isEmpty) found = null;
+      }
+    } catch (_) {}
+    if (found == null) {
+      final env = Platform.environment;
+      final home = env['HOME'] ?? env['USERPROFILE'] ?? '';
+      final candidates = Platform.isWindows
+          ? [
+              '${env['APPDATA']}\\npm\\$name.cmd',
+              '${env['LOCALAPPDATA']}\\Programs\\$name\\$name.exe',
+              '$home\\.local\\bin\\$name.exe',
+            ]
+          : [
+              '$home/.local/bin/$name',
+              '$home/.npm-global/bin/$name',
+              '$home/.bun/bin/$name',
+              '$home/.claude/local/$name',
+              '/usr/local/bin/$name',
+              '/usr/bin/$name',
+              '/opt/homebrew/bin/$name',
+            ];
+      for (final c in candidates) {
+        if (File(c).existsSync()) {
+          found = c;
+          break;
+        }
+      }
+    }
+    return _resolved[provider] = found;
+  }
+
+  /// Which CLIs are installed — for the settings picker.
+  static Future<Map<AiCliProvider, bool>> detectAll() async => {
+    for (final p in AiCliProvider.values)
+      if (p != AiCliProvider.none) p: await locate(p) != null,
+  };
+
+  static void resetDetection() => _resolved.clear();
+
+  /// Runs one turn and returns the model's text. Throws
+  /// [AiRequestException] on any failure so callers fall back exactly as
+  /// they do for a failed Gemini request.
+  Future<String> generate(
+    String prompt, {
+    Duration timeout = const Duration(seconds: 60),
+  }) async {
+    final exe = await locate(provider);
+    if (exe == null) throw const AiRequestException('cli_missing');
+    await _acquire();
+    try {
+      return await _run(exe, prompt, timeout);
+    } finally {
+      _release();
+    }
+  }
+
+  static Future<void> _acquire() async {
+    if (_running < _maxParallel) {
+      _running++;
+      return;
+    }
+    final c = Completer<void>();
+    _waiting.add(c);
+    await c.future;
+  }
+
+  static void _release() {
+    if (_waiting.isNotEmpty) {
+      _waiting.removeAt(0).complete();
+    } else {
+      _running--;
+    }
+  }
+
+  Future<String> _run(String exe, String prompt, Duration timeout) async {
+    final operation = AiOperation.current;
+    operation?.checkActive();
+    // A neutral, empty working directory: the agents must not read the
+    // user's files or pick up a project's instructions.
+    final work = Directory(
+      '${Directory.systemTemp.path}${Platform.pathSeparator}lifeostv-ai',
+    );
+    if (!work.existsSync()) work.createSync(recursive: true);
+
+    File? outFile;
+    final args = <String>[];
+    var viaStdin = true;
+    switch (provider) {
+      case AiCliProvider.claude:
+        args.addAll([
+          '-p',
+          '--output-format',
+          'json',
+          '--tools',
+          '',
+          '--no-session-persistence',
+          '--strict-mcp-config',
+          '--setting-sources',
+          '',
+          if (model != null) ...['--model', model!],
+        ]);
+      case AiCliProvider.codex:
+        outFile = File(
+          '${work.path}${Platform.pathSeparator}codex-${DateTime.now().microsecondsSinceEpoch}.txt',
+        );
+        args.addAll([
+          'exec',
+          '--skip-git-repo-check',
+          '--ephemeral',
+          '-s',
+          'read-only',
+          '--color',
+          'never',
+          '-o',
+          outFile.path,
+          if (model != null) ...['-m', model!],
+          '-',
+        ]);
+      case AiCliProvider.antigravity:
+        // agy reads the prompt only from its -p value.
+        viaStdin = false;
+        args.addAll([
+          '-p',
+          prompt,
+          '--output-format',
+          'json',
+          '--print-timeout',
+          '${timeout.inSeconds}s',
+          if (model != null) ...['--model', model!],
+        ]);
+      case AiCliProvider.none:
+        throw const AiRequestException('cli_missing');
+    }
+
+    final shell =
+        Platform.isWindows && RegExp(r'\.(cmd|bat)$', caseSensitive: false)
+            .hasMatch(exe);
+    final Process process;
+    try {
+      process = await Process.start(
+        exe,
+        args,
+        workingDirectory: work.path,
+        runInShell: shell,
+        environment: const {'NO_COLOR': '1'},
+      );
+    } catch (_) {
+      throw const AiRequestException('cli_missing');
+    }
+
+    final cancelSub = operation?.cancelToken.whenCancel.then((_) {
+      process.kill();
+    });
+    final stdout = process.stdout.transform(utf8.decoder).join();
+    final stderr = process.stderr.transform(utf8.decoder).join();
+    if (viaStdin) {
+      process.stdin.write(prompt);
+    }
+    unawaited(process.stdin.close().catchError((_) {}));
+
+    final int code;
+    try {
+      code = await process.exitCode.timeout(timeout);
+    } on TimeoutException {
+      process.kill();
+      operation?.errorCode ??= 'timeout';
+      throw const AiRequestException('timeout');
+    } finally {
+      cancelSub?.ignore();
+    }
+    operation?.checkActive();
+    final out = await stdout;
+    final err = await stderr;
+
+    try {
+      if (code != 0) {
+        final low = '$out\n$err'.toLowerCase();
+        final reason =
+            low.contains('login') ||
+                low.contains('log in') ||
+                low.contains('sign in') ||
+                low.contains('authenticat')
+            ? 'authentication'
+            : low.contains('rate limit') ||
+                  low.contains('quota') ||
+                  low.contains('usage limit')
+            ? 'quota'
+            : 'cli_exit_$code';
+        operation?.errorCode ??= reason;
+        throw AiRequestException(reason);
+      }
+      final text = switch (provider) {
+        AiCliProvider.claude => _jsonField(out, 'result'),
+        AiCliProvider.antigravity => _jsonField(out, 'response'),
+        AiCliProvider.codex =>
+          outFile != null && outFile.existsSync()
+              ? outFile.readAsStringSync()
+              : out,
+        AiCliProvider.none => null,
+      };
+      final cleaned = stripFences(text ?? '');
+      if (cleaned.isEmpty) {
+        operation?.errorCode ??= 'empty_response';
+        throw const AiRequestException('empty_response');
+      }
+      return cleaned;
+    } finally {
+      try {
+        outFile?.deleteSync();
+      } catch (_) {}
+    }
+  }
+
+  static String? _jsonField(String raw, String field) {
+    // Some CLIs print a warning line before the JSON object.
+    final start = raw.indexOf('{');
+    if (start < 0) return null;
+    try {
+      final decoded = jsonDecode(raw.substring(start));
+      if (decoded is Map) {
+        if (decoded['is_error'] == true || decoded['status'] == 'ERROR') {
+          return null;
+        }
+        final v = decoded[field];
+        return v is String ? v : null;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// Removes a ```json … ``` wrapper the models sometimes add even when
+  /// told not to.
+  static String stripFences(String text) {
+    var t = text.trim();
+    final fence = RegExp(r'^```[a-zA-Z]*\s*\n([\s\S]*?)\n?```$');
+    final m = fence.firstMatch(t);
+    if (m != null) t = m.group(1)!.trim();
+    return t;
+  }
+
+  /// Flattens a Gemini `generateContent` body into one prompt: system
+  /// instruction, the turns, and — for JSON responses — the schema the
+  /// answer must follow (the existing parsers already tolerate stray
+  /// prose around the JSON).
+  static String promptFromGeminiPayload(Map<String, dynamic> payload) {
+    final buf = StringBuffer();
+    final system = payload['systemInstruction'];
+    final systemText = system is Map ? _partsText(system['parts']) : '';
+    if (systemText.isNotEmpty) {
+      buf
+        ..writeln('# Instructions')
+        ..writeln(systemText.trim())
+        ..writeln();
+    }
+    final contents = payload['contents'];
+    if (contents is List) {
+      final turns = [
+        for (final c in contents)
+          if (c is Map) (role: c['role'] as String?, text: _partsText(c['parts'])),
+      ].where((t) => t.text.trim().isNotEmpty).toList();
+      if (turns.length == 1) {
+        buf
+          ..writeln('# Input')
+          ..writeln(turns.first.text.trim());
+      } else {
+        buf.writeln('# Conversation');
+        for (final t in turns) {
+          buf
+            ..writeln(t.role == 'model' ? 'ASSISTANT:' : 'USER:')
+            ..writeln(t.text.trim())
+            ..writeln();
+        }
+      }
+    }
+    final config = payload['generationConfig'];
+    if (config is Map) {
+      final schema = config['responseSchema'];
+      final json = config['responseMimeType'] == 'application/json';
+      if (json || schema != null) {
+        buf
+          ..writeln()
+          ..writeln(
+            'Respond with ONLY the JSON value — no markdown fences, no '
+            'explanation. Do not use any tools.',
+          );
+        if (schema != null) {
+          buf
+            ..writeln('It must match this schema (Gemini schema notation):')
+            ..writeln(jsonEncode(schema));
+        }
+      } else {
+        buf
+          ..writeln()
+          ..writeln(
+            'Reply with the answer text only. Do not use any tools or '
+            'mention these instructions.',
+          );
+      }
+    }
+    return buf.toString();
+  }
+
+  static String _partsText(Object? parts) {
+    if (parts is! List) return '';
+    return [
+      for (final p in parts)
+        if (p is Map && p['text'] is String) p['text'] as String,
+    ].join('\n');
+  }
+}

@@ -1,4 +1,3 @@
-- Devices find each other again for settings sharing (1.13.8).
-- One LifeOS TV on the desktop: starting it again brings the open one forward.
-- A channel or film opens directly from LifeOS Ada (`lifeos-tv --oynat live:12345`).
-- On Linux the player is announced over MPRIS: LifeOS Ada, KDE's media controls and the media keys can play, pause and seek it.
+- Trailers open again. On Android they play in the app through YouTube's own player; YouTube had blocked the old method, so trailers failed to open.
+- On the desktop, trailers and backdrop previews play through mpv when yt-dlp is installed (it comes with mpv on Linux). Without yt-dlp the trailer opens in the browser.
+- Desktop AI no longer needs a Gemini key: Settings → AI can use Claude Code, Codex or Antigravity (agy) signed in on this computer. Searches, categories, recommendations and summaries come from that model. "Test" checks the connection.

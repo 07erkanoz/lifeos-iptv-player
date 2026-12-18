@@ -44,6 +44,19 @@ class ManagedPlayer extends Player {
       await (_previewAudio ??= super.setAudioTrack(AudioTrack.no()));
     }
     if (_disposal != null) return;
+    if (playable is Media &&
+        playable.uri.startsWith('https://www.youtube.com/watch?v=') &&
+        platform is NativePlayer) {
+      // mpv resolves YouTube pages through its yt-dlp hook. Without a
+      // format it fetches the best available (often 4K VP9/AV1); trailers
+      // only need 1080p, and a muted preview needs no audio at all.
+      await (platform as NativePlayer).setProperty(
+        'ytdl-format',
+        preview
+            ? 'bv*[height<=720]/b[height<=720]/b'
+            : 'bv*[height<=1080]+ba/b[height<=1080]/b',
+      );
+    }
     await super.open(
       playable,
       play: play && !(preview && playbackActiveNotifier.value),

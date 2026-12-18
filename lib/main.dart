@@ -240,7 +240,8 @@ class _LifeosAppState extends ConsumerState<LifeosApp>
     // a primary cause of the unusable grid/dashboard performance.
     if (PlatformHelper.isTV) return;
     if (!ref.read(settingsProvider).catalogEnrichmentEnabled) return;
-    if (!ref.read(settingsProvider).hasAiKey) return;
+    // Background enrichment/embeddings are Gemini-only (no CLI).
+    if (!ref.read(settingsProvider).hasGeminiKey) return;
     // Small delay so first-frame work (playlist load, dashboard rails)
     // isn't competing with enrichment HTTP on startup.
     Future<void>.delayed(const Duration(seconds: 8), () async {
@@ -292,7 +293,8 @@ class _LifeosAppState extends ConsumerState<LifeosApp>
     // The periodic timer keeps ticking and resumes after playback.
     if (playbackActiveNotifier.value) return;
     if (!ref.read(settingsProvider).catalogEnrichmentEnabled) return;
-    if (!ref.read(settingsProvider).hasAiKey) return;
+    // Background enrichment/embeddings are Gemini-only (no CLI).
+    if (!ref.read(settingsProvider).hasGeminiKey) return;
     await _maybeRebuildEmbeddings();
     if (!mounted || playbackActiveNotifier.value) return;
     ref.read(catalogEnrichmentRunnerProvider).runOnce();

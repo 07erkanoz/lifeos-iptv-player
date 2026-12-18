@@ -3247,6 +3247,54 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Program rehberi'**
   String get playerProgrammeGuide;
+
+  /// No description provided for @aiCliTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yapay zekâ için CLI (masaüstü)'**
+  String get aiCliTitle;
+
+  /// No description provided for @aiCliDescription.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu bilgisayarda kurulu ve oturum açılmış Claude Code, Codex ya da Antigravity (agy) ile kategoriler, aramalar ve öneriler üretilir; Gemini anahtarı gerekmez. Anlamsal arama, arka plan katalog zenginleştirme ve asistanın araçları için yine Gemini anahtarı gerekir.'**
+  String get aiCliDescription;
+
+  /// No description provided for @aiCliProviderLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Model kaynağı'**
+  String get aiCliProviderLabel;
+
+  /// No description provided for @aiCliNotFound.
+  ///
+  /// In tr, this message translates to:
+  /// **'bulunamadı'**
+  String get aiCliNotFound;
+
+  /// No description provided for @aiCliModelLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Model (boş = CLI varsayılanı)'**
+  String get aiCliModelLabel;
+
+  /// No description provided for @aiCliTest.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dene'**
+  String get aiCliTest;
+
+  /// No description provided for @aiCliTestOk.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yanıt {seconds} sn\'de geldi'**
+  String aiCliTestOk(String seconds);
+
+  /// No description provided for @aiCliTestFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'CLI yanıt vermedi: {reason}'**
+  String aiCliTestFailed(String reason);
 }
 
 class _AppLocalizationsDelegate

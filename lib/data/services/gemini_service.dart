@@ -1,3 +1,4 @@
+import 'package:lifeostv/data/services/ai_cli_backend.dart';
 import 'package:lifeostv/data/services/ai_operation.dart';
 import 'dart:convert';
 
@@ -25,6 +26,15 @@ class GeminiService {
 
   final String _apiKey;
   final Dio _dio;
+
+  /// Desktop coding-agent CLI used for text generation instead of the
+  /// Gemini REST API. Embeddings and the tool-calling assistant still
+  /// need a Gemini key — the CLIs can't do either.
+  final AiCliBackend? _cli;
+
+  bool get usesCli => _cli != null;
+  bool get hasApiKey => _apiKey.isNotEmpty;
+  bool get _canGenerate => _apiKey.isNotEmpty || _cli != null;
 
   final Set<CancelToken> _requests = {};
   bool _disposed = false;
@@ -55,10 +65,38 @@ class GeminiService {
     String path, {
     required Map<String, dynamic> data,
     Options? options,
+    bool allowCli = true,
   }) async {
     if (_disposed) throw const AiRequestException('service_disposed');
     final operation = AiOperation.current;
     operation?.checkActive();
+    final cli = _cli;
+    if (cli != null &&
+        allowCli &&
+        path.endsWith(':generateContent') &&
+        !data.containsKey('tools')) {
+      final text = await cli.generate(
+        AiCliBackend.promptFromGeminiPayload(data),
+      );
+      operation?.checkActive();
+      return Response(
+        requestOptions: RequestOptions(path: path),
+        statusCode: 200,
+        data: {
+          'candidates': [
+            {
+              'content': {
+                'parts': [
+                  {'text': text},
+                ],
+              },
+              'finishReason': 'STOP',
+            },
+          ],
+        },
+      );
+    }
+    if (_apiKey.isEmpty) throw const AiRequestException('authentication');
     final token = operation?.cancelToken ?? CancelToken();
     _requests.add(token);
     final payload = Map<String, dynamic>.from(data);
@@ -141,8 +179,9 @@ class GeminiService {
   final Map<String, List<({int streamId, String reason})>> _curateCache = {};
   final Map<String, List<String>> _suggestCache = {};
 
-  GeminiService(this._apiKey, {Dio? dio})
-    : _dio =
+  GeminiService(this._apiKey, {Dio? dio, AiCliBackend? cli})
+    : _cli = cli,
+      _dio =
           dio ??
           Dio(
             BaseOptions(
@@ -176,7 +215,7 @@ class GeminiService {
   /// the whole body.
   Future<SearchIntent?> parseSearchQuery(String query) async {
     final q = query.trim();
-    if (q.isEmpty || _apiKey.isEmpty) return null;
+    if (q.isEmpty || !_canGenerate) return null;
 
     try {
       final res = await _post(
@@ -283,7 +322,7 @@ class GeminiService {
     /// the prompt only depends on title + epLabel being present.
     Map<String, dynamic>? currentEpisode,
   }) async {
-    if (_apiKey.isEmpty || conversation.isEmpty) return null;
+    if (!_canGenerate || conversation.isEmpty) return null;
 
     try {
       // Compact each channel into the smallest informative form the
@@ -850,7 +889,7 @@ Rules:
     required PlotEnrichMode mode,
     required String targetLanguage,
   }) async {
-    if (_apiKey.isEmpty) return null;
+    if (!_canGenerate) return null;
 
     final systemPrompt = switch (mode) {
       PlotEnrichMode.translate =>
@@ -1028,7 +1067,7 @@ need to express low confidence, do it inline with phrasing like
     required String nextEpisodeLabel,
     required String targetLanguage,
   }) async {
-    if (_apiKey.isEmpty || title.isEmpty) return null;
+    if (!_canGenerate || title.isEmpty) return null;
 
     final systemPrompt =
         '''
@@ -1146,7 +1185,7 @@ recap it without inventing details, reply with the single word
     List<Map<String, dynamic>> favorites = const [],
     required String targetLanguage,
   }) async {
-    if (_apiKey.isEmpty || librarySample.isEmpty) return null;
+    if (!_canGenerate || librarySample.isEmpty) return null;
 
     final currentBlob = <String, dynamic>{
       'title': currentTitle,
@@ -1343,7 +1382,7 @@ Return strict JSON matching the response schema.
     required List<Map<String, dynamic>> librarySample,
     required String targetLanguage,
   }) async {
-    if (_apiKey.isEmpty || query.trim().isEmpty || librarySample.isEmpty) {
+    if (!_canGenerate || query.trim().isEmpty || librarySample.isEmpty) {
       return null;
     }
 
@@ -1530,7 +1569,7 @@ Return strict JSON: {"picks":[{"streamId":<int>,"reason":<string>},…]}.
     List<Map<String, dynamic>> avoidTitles = const [],
     Map<String, dynamic> tasteProfile = const {},
   }) async {
-    if (_apiKey.isEmpty || librarySample.isEmpty) return null;
+    if (!_canGenerate || librarySample.isEmpty) return null;
 
     final systemPrompt =
         '''
@@ -1726,7 +1765,7 @@ Return strict JSON: {"picks":[{"streamId":<int>,"reason":<str>},…]}.
     required String targetLanguage,
     Map<String, dynamic> tasteProfile = const {},
   }) async {
-    if (_apiKey.isEmpty || recentAdditions.isEmpty) return null;
+    if (!_canGenerate || recentAdditions.isEmpty) return null;
 
     final systemPrompt =
         '''
@@ -1863,7 +1902,7 @@ Return strict JSON:
     String? appearsInTitle, // current movie/series for grounding
     required String targetLanguage,
   }) async {
-    if (_apiKey.isEmpty || name.trim().isEmpty) return null;
+    if (!_canGenerate || name.trim().isEmpty) return null;
 
     final systemPrompt =
         '''
@@ -1975,6 +2014,9 @@ Return strict JSON: {"suggestions":["<str>","<str>",…]}.
 
     try {
       final res = await _post(
+        // One CLI process per keystroke would be far too slow and costly;
+        // refinements stay Gemini-only.
+        allowCli: false,
         '$_endpoint/${AiModelPolicy.parser}:generateContent',
         data: {
           'systemInstruction': {
@@ -2068,7 +2110,7 @@ Return strict JSON: {"suggestions":["<str>","<str>",…]}.
     required String timeOfDay,
     required String targetLanguage,
   }) async {
-    if (_apiKey.isEmpty || items.length < 3) return null;
+    if (!_canGenerate || items.length < 3) return null;
 
     final systemPrompt = '''
 You re-rank a user's "Continue Watching" rail. Inputs are JSON:
@@ -2200,7 +2242,7 @@ Output strict JSON:
     List<Map<String, dynamic>> avoidTitles = const [],
     Map<String, dynamic> tasteProfile = const {},
   }) async {
-    if (_apiKey.isEmpty) return null;
+    if (!_canGenerate) return null;
     if (recentAdditions.isEmpty && librarySample.isEmpty) return null;
 
     final systemPrompt =
@@ -2378,7 +2420,7 @@ Return strict JSON: {"billboard":[{"streamId":<int>,"tagline":<str>},…]}.
     required String targetLanguage,
     Map<String, dynamic> tasteProfile = const {},
   }) async {
-    if (_apiKey.isEmpty || librarySample.isEmpty) return null;
+    if (!_canGenerate || librarySample.isEmpty) return null;
 
     final systemPrompt =
         '''
@@ -2509,7 +2551,7 @@ Return strict JSON: {"picks":[{"streamId":<int>,"reason":<str>},…]}.
     required List<String> recentTitles, // last 3 titles
     required String targetLanguage,
   }) async {
-    if (_apiKey.isEmpty) return null;
+    if (!_canGenerate) return null;
 
     final systemPrompt =
         '''
@@ -2602,7 +2644,7 @@ emojis, no preamble, no quotes.
     required List<int> episodeNumbers,
     required String targetLanguage,
   }) async {
-    if (_apiKey.isEmpty || episodeNumbers.isEmpty) return null;
+    if (!_canGenerate || episodeNumbers.isEmpty) return null;
 
     // Deduplicate + sort so the prompt is deterministic for cache
     // observers and the AI sees a tidy list.
@@ -3072,6 +3114,9 @@ Respond with JSON only, matching the schema:
       ];
 
       final res = await _post(
+        // Background whole-catalogue enrichment would start thousands of
+        // CLI turns against the user's subscription; Gemini key only.
+        allowCli: false,
         '$_endpoint/${AiModelPolicy.catalogEnrichment}:generateContent',
         // A full 18-item structured-JSON answer in Turkish can take
         // longer than the default 15s receive window; a premature
@@ -3268,9 +3313,18 @@ final geminiServiceProvider = Provider<GeminiService?>((ref) {
   // gate on this provider — returning null here turns the whole AI
   // subsystem off so weak TV hardware isn't dragged down by it.
   if (PlatformHelper.isTV) return null;
-  final key = ref.watch(settingsProvider.select((s) => s.geminiApiKey?.trim()));
-  if (key == null || key.isEmpty) return null;
-  final service = GeminiService(key);
+  final key =
+      ref.watch(settingsProvider.select((s) => s.geminiApiKey?.trim())) ?? '';
+  final cliId = ref.watch(settingsProvider.select((s) => s.aiCliProvider));
+  final cliModel = ref.watch(settingsProvider.select((s) => s.aiCliModel));
+  final cliProvider = aiCliSupported
+      ? AiCliProvider.fromId(cliId)
+      : AiCliProvider.none;
+  final cli = cliProvider == AiCliProvider.none
+      ? null
+      : AiCliBackend(cliProvider, model: cliModel);
+  if (key.isEmpty && cli == null) return null;
+  final service = GeminiService(key, cli: cli);
   ref.onDispose(service.dispose);
   return service;
 });

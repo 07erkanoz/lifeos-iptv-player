@@ -1688,4 +1688,33 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get playerProgrammeGuide => 'Программа передач';
+
+  @override
+  String get aiCliTitle => 'Yapay zekâ için CLI (masaüstü)';
+
+  @override
+  String get aiCliDescription =>
+      'Bu bilgisayarda kurulu ve oturum açılmış Claude Code, Codex ya da Antigravity (agy) ile kategoriler, aramalar ve öneriler üretilir; Gemini anahtarı gerekmez. Anlamsal arama, arka plan katalog zenginleştirme ve asistanın araçları için yine Gemini anahtarı gerekir.';
+
+  @override
+  String get aiCliProviderLabel => 'Model kaynağı';
+
+  @override
+  String get aiCliNotFound => 'bulunamadı';
+
+  @override
+  String get aiCliModelLabel => 'Model (boş = CLI varsayılanı)';
+
+  @override
+  String get aiCliTest => 'Dene';
+
+  @override
+  String aiCliTestOk(String seconds) {
+    return 'Yanıt $seconds sn\'de geldi';
+  }
+
+  @override
+  String aiCliTestFailed(String reason) {
+    return 'CLI yanıt vermedi: $reason';
+  }
 }

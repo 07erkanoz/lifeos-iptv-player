@@ -466,7 +466,11 @@ Future<void> _refreshInBackground({
           librarySample: librarySample,
           targetLanguage: lang,
         )
-        .timeout(const Duration(seconds: 20), onTimeout: () => null);
+        // A CLI turn is a whole agent process; give it more room.
+        .timeout(
+          Duration(seconds: gemini.usesCli ? 60 : 20),
+          onTimeout: () => null,
+        );
     if (picks == null || picks.isEmpty) return;
     await cacheRepo.store(sourceHash: sourceHash, picks: picks);
     // Surface the fresh data by invalidating the provider. Any

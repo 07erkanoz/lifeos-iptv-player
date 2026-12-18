@@ -110,7 +110,10 @@ class _CastDeepDiveSheetState extends ConsumerState<CastDeepDiveSheet> {
             appearsInTitle: widget.appearsInTitle,
             targetLanguage: lang,
           )
-          .timeout(const Duration(seconds: 12), onTimeout: () => null);
+          .timeout(
+            Duration(seconds: gemini.usesCli ? 45 : 12),
+            onTimeout: () => null,
+          );
       if (!mounted) return;
       setState(() {
         _summary = (text == null || text.trim().isEmpty) ? null : text;

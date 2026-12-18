@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
 /// Resolves a YouTube watch URL or bare video id into a direct stream URL
@@ -46,6 +48,7 @@ class YouTubeTrailerService {
     String videoIdOrUrl, {
     bool requireAudio = false,
   }) async {
+    if (_extractionUnavailable) return null;
     final id = _normalizeId(videoIdOrUrl);
     if (id == null) return null;
     final cacheKey = requireAudio ? '$id:audio' : id;
@@ -99,11 +102,13 @@ class YouTubeTrailerService {
         }
       }
 
+      url ??= await _desktopWatchUrl(id);
       _cache[cacheKey] = _CachedUrl(url: url, fetchedAt: DateTime.now());
       return url;
     } catch (_) {
-      _cache[cacheKey] = _CachedUrl(url: null, fetchedAt: DateTime.now());
-      return null;
+      final url = await _desktopWatchUrl(id);
+      _cache[cacheKey] = _CachedUrl(url: url, fetchedAt: DateTime.now());
+      return url;
     }
   }
 
@@ -145,6 +150,7 @@ class YouTubeTrailerService {
     String? year,
     bool requireAudio = false,
   }) async {
+    if (_extractionUnavailable) return null;
     final yearPart = (year != null && year.isNotEmpty) ? ' $year' : '';
     final query = '$title$yearPart trailer'.trim();
 
@@ -204,6 +210,88 @@ class YouTubeTrailerService {
       return null;
     }
   }
+
+  /// Video id for a trailer: the provider's own reference when it names a
+  /// real video, otherwise the first YouTube search hit for
+  /// "[title] [year] trailer". Search keeps working even while YouTube
+  /// blocks direct stream extraction, so this is what the embedded
+  /// player and the mpv path rely on.
+  Future<String?> resolveVideoId({
+    String? directRef,
+    required String title,
+    String? year,
+  }) async {
+    final direct = directRef == null ? null : _normalizeId(directRef);
+    if (direct != null) return direct;
+    if (title.trim().isEmpty) return null;
+    final yearPart = (year != null && year.isNotEmpty) ? ' $year' : '';
+    final query = '$title$yearPart trailer'.trim();
+    final cached = _searchCache[query];
+    if (cached != null &&
+        DateTime.now().difference(cached.fetchedAt) < _searchTtl) {
+      return cached.videoId;
+    }
+    return _serialize(() async {
+      final again = _searchCache[query];
+      if (again != null &&
+          DateTime.now().difference(again.fetchedAt) < _searchTtl) {
+        return again.videoId;
+      }
+      String? videoId;
+      try {
+        final results = await _yt.search.search(query);
+        for (final r in results) {
+          if (r.id.value.isNotEmpty) {
+            videoId = r.id.value;
+            break;
+          }
+        }
+      } catch (_) {
+        // Network failure: don't cache, the next open retries.
+        return null;
+      }
+      _searchCache[query] = _CachedSearch(
+        videoId: videoId,
+        fetchedAt: DateTime.now(),
+      );
+      return videoId;
+    });
+  }
+
+  static bool? _ytDlp;
+
+  /// Whether desktop mpv can open YouTube watch URLs itself. libmpv runs
+  /// its ytdl hook when yt-dlp (or youtube-dl) is on PATH; that is the
+  /// path that still works now that YouTube refuses the plain stream
+  /// clients youtube_explode uses.
+  static Future<bool> desktopCanPlayWatchUrls() async {
+    if (kIsWeb || !(Platform.isLinux || Platform.isWindows || Platform.isMacOS)) {
+      return false;
+    }
+    if (_ytDlp != null) return _ytDlp!;
+    final finder = Platform.isWindows ? 'where' : 'which';
+    for (final name in const ['yt-dlp', 'youtube-dl']) {
+      try {
+        final r = await Process.run(finder, [name]);
+        if (r.exitCode == 0) return _ytDlp = true;
+      } catch (_) {}
+    }
+    return _ytDlp = false;
+  }
+
+  static String watchUrl(String id) => 'https://www.youtube.com/watch?v=$id';
+
+  static bool isWatchUrl(String url) =>
+      url.startsWith('https://www.youtube.com/watch?v=');
+
+  /// YouTube answers every client youtube_explode can impersonate with 403
+  /// or a bot check, and phones/TVs have no yt-dlp to fall back on. Their
+  /// trailer dialog uses the YouTube embed instead; silent previews skip.
+  static bool get _extractionUnavailable =>
+      !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+
+  Future<String?> _desktopWatchUrl(String id) async =>
+      await desktopCanPlayWatchUrls() ? watchUrl(id) : null;
 
   /// Normalize input into a canonical 11-char video id.
   /// Accepts: bare id, watch URL, youtu.be short URL, embed URL.

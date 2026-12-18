@@ -613,5 +613,15 @@
   "playerSeekForward": "Forward 10 seconds",
   "playerVolume": "Volume",
   "playerAlwaysOnTop": "Always on top",
-  "playerProgrammeGuide": "Programme guide"
+  "playerProgrammeGuide": "Programme guide",
+  "aiCliTitle": "AI through a CLI (desktop)",
+  "aiCliDescription": "Use Claude Code, Codex or Antigravity (agy), installed and signed in on this computer, for categories, searches and recommendations — no Gemini key needed. Semantic search, background catalogue enrichment and the assistant's tools still need a Gemini key.",
+  "aiCliProviderLabel": "Model source",
+  "aiCliNotFound": "not found",
+  "aiCliModelLabel": "Model (empty = CLI default)",
+  "aiCliTest": "Test",
+  "aiCliTestOk": "Answered in {seconds} s",
+  "@aiCliTestOk": { "placeholders": { "seconds": { "type": "String" } } },
+  "aiCliTestFailed": "The CLI didn't answer: {reason}",
+  "@aiCliTestFailed": { "placeholders": { "reason": { "type": "String" } } }
 }

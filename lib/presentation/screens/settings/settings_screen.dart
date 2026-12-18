@@ -12,6 +12,8 @@ import 'package:lifeostv/config/theme.dart';
 import 'package:lifeostv/core/platform_helper.dart';
 import 'package:lifeostv/core/tv_focus/tv_focus_branches.dart';
 import 'package:lifeostv/presentation/screens/settings/sections/profiles_section.dart';
+import 'package:lifeostv/presentation/screens/settings/sections/ai_cli_section.dart';
+import 'package:lifeostv/data/services/ai_cli_backend.dart';
 import 'package:lifeostv/presentation/screens/settings/ai_debug_panel.dart';
 import 'package:lifeostv/presentation/screens/settings/device_sync_screen.dart';
 import 'package:lifeostv/data/services/catalog_enrichment_runner.dart';
@@ -2124,6 +2126,11 @@ class _AiAssistantSectionState extends ConsumerState<_AiAssistantSection> {
           ),
         ),
         const SizedBox(height: 20),
+
+        if (aiCliSupported) ...[
+          const AiCliSection(),
+          const SizedBox(height: 20),
+        ],
 
         // ── Key input + actions ─────────────────────────────────────────
         Container(

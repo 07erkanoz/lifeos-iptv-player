@@ -652,5 +652,15 @@
   "playerSeekForward": "10 saniye ileri",
   "playerVolume": "Ses seviyesi",
   "playerAlwaysOnTop": "Her zaman üstte",
-  "playerProgrammeGuide": "Program rehberi"
+  "playerProgrammeGuide": "Program rehberi",
+  "aiCliTitle": "Yapay zekâ için CLI (masaüstü)",
+  "aiCliDescription": "Bu bilgisayarda kurulu ve oturum açılmış Claude Code, Codex ya da Antigravity (agy) ile kategoriler, aramalar ve öneriler üretilir; Gemini anahtarı gerekmez. Anlamsal arama, arka plan katalog zenginleştirme ve asistanın araçları için yine Gemini anahtarı gerekir.",
+  "aiCliProviderLabel": "Model kaynağı",
+  "aiCliNotFound": "bulunamadı",
+  "aiCliModelLabel": "Model (boş = CLI varsayılanı)",
+  "aiCliTest": "Dene",
+  "aiCliTestOk": "Yanıt {seconds} sn'de geldi",
+  "@aiCliTestOk": { "placeholders": { "seconds": { "type": "String" } } },
+  "aiCliTestFailed": "CLI yanıt vermedi: {reason}",
+  "@aiCliTestFailed": { "placeholders": { "reason": { "type": "String" } } }
 }
