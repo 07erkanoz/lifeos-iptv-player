@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lifeostv/config/theme.dart';
 import 'package:lifeostv/data/services/ai_atolye.dart';
 import 'package:lifeostv/data/services/ai_cli_backend.dart';
+import 'package:lifeostv/data/services/ai_cli_models.dart';
 import 'package:lifeostv/data/services/ai_operation.dart';
 import 'package:lifeostv/l10n/generated/app_localizations.dart';
 import 'package:lifeostv/presentation/state/settings_provider.dart';
@@ -19,8 +20,13 @@ class AiCliSection extends ConsumerStatefulWidget {
 }
 
 class _AiCliSectionState extends ConsumerState<AiCliSection> {
-  late final TextEditingController _model;
   Map<AiCliProvider, bool>? _installed;
+
+  // The selected CLI's models and effort levels, read from the CLI.
+  AiCliCatalog? _catalog;
+  AiCliProvider? _catalogFor;
+  bool _loadingCatalog = false;
+  int _catalogSeq = 0;
   bool _testing = false;
   String? _result;
   bool _resultOk = false;
@@ -33,16 +39,7 @@ class _AiCliSectionState extends ConsumerState<AiCliSection> {
   @override
   void initState() {
     super.initState();
-    _model = TextEditingController(
-      text: ref.read(settingsProvider).aiCliModel ?? '',
-    );
     _detect();
-  }
-
-  @override
-  void dispose() {
-    _model.dispose();
-    super.dispose();
   }
 
   Future<void> _detect() async {
@@ -58,14 +55,44 @@ class _AiCliSectionState extends ConsumerState<AiCliSection> {
       // don't keep offering a model that can't answer.
       if (!here &&
           ref.read(settingsProvider).aiCliProvider != AiCliProvider.none.id) {
-        _save(provider: AiCliProvider.none, model: '');
+        _select(AiCliProvider.none);
       }
       if (!linked) return;
       await AtolyeAi.available(refresh: true);
     }
     AiCliBackend.resetDetection();
     final found = await AiCliBackend.detectAll();
-    if (mounted) setState(() => _installed = found);
+    if (!mounted) return;
+    setState(() => _installed = found);
+    await _loadCatalog(refresh: true);
+  }
+
+  /// Reads the selected CLI's models; a later call wins over a slower
+  /// earlier one.
+  Future<void> _loadCatalog({bool refresh = false}) async {
+    final provider = AiCliProvider.fromId(
+      ref.read(settingsProvider).aiCliProvider,
+    );
+    final seq = ++_catalogSeq;
+    if (provider == AiCliProvider.none) {
+      setState(() {
+        _catalog = null;
+        _catalogFor = null;
+        _loadingCatalog = false;
+      });
+      return;
+    }
+    setState(() {
+      _loadingCatalog = true;
+      if (_catalogFor != provider) _catalog = null;
+    });
+    final catalog = await AiCliModels.load(provider, refresh: refresh);
+    if (!mounted || seq != _catalogSeq) return;
+    setState(() {
+      _catalog = catalog;
+      _catalogFor = provider;
+      _loadingCatalog = false;
+    });
   }
 
   Future<void> _connect() async {
@@ -86,17 +113,28 @@ class _AiCliSectionState extends ConsumerState<AiCliSection> {
   Future<void> _disconnect() async {
     await AtolyeAi.forget();
     if (ref.read(settingsProvider).aiCliProvider != AiCliProvider.none.id) {
-      _save(provider: AiCliProvider.none, model: '');
+      _select(AiCliProvider.none);
     }
     await _detect();
   }
 
-  void _save({AiCliProvider? provider, String? model}) {
+  /// Switches CLI; its own saved model and effort come back with it.
+  void _select(AiCliProvider provider) {
+    final settings = ref.read(settingsProvider);
+    ref
+        .read(settingsProvider.notifier)
+        .updateSettings(settings.copyWith(aiCliProvider: provider.id));
+    setState(() => _result = null);
+    _loadCatalog();
+  }
+
+  /// Saves [provider]'s model and effort (null = the CLI's default).
+  void _choose(AiCliProvider provider, String? model, String? effort) {
     final settings = ref.read(settingsProvider);
     ref
         .read(settingsProvider.notifier)
         .updateSettings(
-          settings.copyWith(aiCliProvider: provider?.id, aiCliModel: model),
+          settings.withAiCliChoice(provider.id, model: model, effort: effort),
         );
     setState(() => _result = null);
   }
@@ -110,9 +148,11 @@ class _AiCliSectionState extends ConsumerState<AiCliSection> {
     final watch = Stopwatch()..start();
     String? error;
     try {
+      final settings = ref.read(settingsProvider);
       final text = await AiCliBackend(
         provider,
-        model: _model.text,
+        model: settings.aiCliModel,
+        effort: settings.aiCliEffort,
       ).generate('Reply with only the word: OK');
       if (!text.toUpperCase().contains('OK')) error = text;
     } on AiRequestException catch (e) {
@@ -130,6 +170,194 @@ class _AiCliSectionState extends ConsumerState<AiCliSection> {
             )
           : l10n.aiCliTestFailed(error);
     });
+  }
+
+  Widget _modelPicker(
+    AiCliProvider current,
+    AppLocalizations l10n,
+    Color secondary,
+  ) {
+    final model = ref.watch(settingsProvider.select((s) => s.aiCliModel));
+    final effort = ref.watch(settingsProvider.select((s) => s.aiCliEffort));
+    final catalog = _catalogFor == current ? _catalog : null;
+    final turkish = Localizations.localeOf(context).languageCode == 'tr';
+    final small = TextStyle(fontSize: 12, color: secondary);
+
+    if (catalog == null) {
+      return Row(
+        children: [
+          const SizedBox(
+            width: 14,
+            height: 14,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          const SizedBox(width: 8),
+          Text(l10n.aiCliModelsLoading, style: small),
+        ],
+      );
+    }
+
+    final info = catalog.find(model);
+    final defaultInfo = catalog.defaultInfo;
+    final defaultName = defaultInfo?.label ?? catalog.defaultModel;
+    // Antigravity takes model and effort as one id: no effort without a
+    // model.
+    final effortNeedsModel =
+        current == AiCliProvider.antigravity && (model ?? '').isEmpty;
+    final efforts = effortNeedsModel
+        ? const <String>[]
+        : catalog.effortsFor(model);
+    final defaultEffort = (model ?? '').isEmpty
+        ? catalog.defaultEffort ?? defaultInfo?.defaultEffort
+        : info?.defaultEffort ?? catalog.defaultEffort;
+
+    DropdownMenuItem<String> item(String value, String title, String? sub) =>
+        DropdownMenuItem(
+          value: value,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, overflow: TextOverflow.ellipsis),
+              if (sub != null && sub.isNotEmpty)
+                Text(
+                  sub,
+                  style: small.copyWith(fontSize: 11),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+            ],
+          ),
+        );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: DropdownButtonFormField<String>(
+                key: ValueKey('model-${current.id}'),
+                // The listed id: a saved 'Sonnet' matches 'sonnet'.
+                initialValue: info?.id ?? model ?? '',
+                isExpanded: true,
+                itemHeight: null,
+                decoration: InputDecoration(
+                  labelText: l10n.aiCliModel,
+                  isDense: true,
+                  border: const OutlineInputBorder(),
+                ),
+                selectedItemBuilder: (_) => [
+                  Text(
+                    defaultName == null
+                        ? l10n.aiCliDefault
+                        : l10n.aiCliDefaultNamed(defaultName),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  for (final m in catalog.models)
+                    Text(m.label, overflow: TextOverflow.ellipsis),
+                  if (model != null && info == null)
+                    Text(
+                      l10n.aiCliModelNotListed(model),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                ],
+                items: [
+                  item(
+                    '',
+                    defaultName == null
+                        ? l10n.aiCliDefault
+                        : l10n.aiCliDefaultNamed(defaultName),
+                    null,
+                  ),
+                  for (final m in catalog.models)
+                    item(m.id, m.label, m.description),
+                  if (model != null && info == null)
+                    item(model, l10n.aiCliModelNotListed(model), null),
+                ],
+                onChanged: (v) {
+                  final next = (v ?? '').isEmpty ? null : v;
+                  final allowed =
+                      current == AiCliProvider.antigravity && next == null
+                      ? const <String>[]
+                      : catalog.effortsFor(next);
+                  // Keep the effort only if the new model takes it.
+                  _choose(
+                    current,
+                    next,
+                    effort != null && allowed.contains(effort) ? effort : null,
+                  );
+                },
+              ),
+            ),
+            IconButton(
+              tooltip: MaterialLocalizations.of(
+                context,
+              ).refreshIndicatorSemanticLabel,
+              icon: _loadingCatalog
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.refresh, size: 18),
+              onPressed: _loadingCatalog
+                  ? null
+                  : () => _loadCatalog(refresh: true),
+            ),
+          ],
+        ),
+        if (catalog.error != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            catalog.error == 'atolye_no_list'
+                ? l10n.aiCliModelsAtolyeOld
+                : l10n.aiCliModelsFailed,
+            style: small.copyWith(color: Colors.orangeAccent),
+          ),
+        ],
+        const SizedBox(height: 12),
+        Text(l10n.aiCliEffort, style: small),
+        const SizedBox(height: 6),
+        if (effortNeedsModel)
+          Text(l10n.aiCliEffortNeedsModel, style: small)
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ChoiceChip(
+                label: Text(
+                  defaultEffort == null
+                      ? l10n.aiCliDefault
+                      : l10n.aiCliDefaultNamed(
+                          effortLabel(defaultEffort, turkish: turkish),
+                        ),
+                ),
+                selected: effort == null,
+                onSelected: (_) => _choose(current, model, null),
+              ),
+              for (final e in efforts)
+                ChoiceChip(
+                  label: Text(effortLabel(e, turkish: turkish)),
+                  selected: effort == e,
+                  onSelected: (_) => _choose(current, model, e),
+                ),
+              // A saved effort this model no longer lists stays visible.
+              if (effort != null && !efforts.contains(effort))
+                ChoiceChip(
+                  label: Text(
+                    l10n.aiCliModelNotListed(
+                      effortLabel(effort, turkish: turkish),
+                    ),
+                  ),
+                  selected: true,
+                  onSelected: (_) {},
+                ),
+            ],
+          ),
+      ],
+    );
   }
 
   @override
@@ -255,56 +483,29 @@ class _AiCliSectionState extends ConsumerState<AiCliSection> {
                               installed[p] == true ||
                               current == p
                           ? (_) {
-                              final suggested = p.suggestedModels.isEmpty
-                                  ? ''
-                                  : p.suggestedModels.first;
-                              if (p != current) {
-                                _model.text = suggested;
-                                _save(provider: p, model: suggested);
-                              }
+                              if (p != current) _select(p);
                             }
                           : null,
                     ),
               ],
             ),
             if (current != AiCliProvider.none) ...[
+              const SizedBox(height: 14),
+              _modelPicker(current, l10n, secondary),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _model,
-                      decoration: InputDecoration(
-                        labelText: l10n.aiCliModelLabel,
-                        hintText: current.suggestedModels
-                            .where((m) => m.isNotEmpty)
-                            .join(', '),
-                        isDense: true,
-                        border: const OutlineInputBorder(),
-                      ),
-                      onSubmitted: (v) => _save(model: v.trim()),
-                      onTapOutside: (_) {
-                        final v = _model.text.trim();
-                        if (v !=
-                            (ref.read(settingsProvider).aiCliModel ?? '')) {
-                          _save(model: v);
-                        }
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  FilledButton.tonalIcon(
-                    onPressed: _testing ? null : () => _test(current),
-                    icon: _testing
-                        ? const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.play_arrow, size: 18),
-                    label: Text(l10n.aiCliTest),
-                  ),
-                ],
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: FilledButton.tonalIcon(
+                  onPressed: _testing ? null : () => _test(current),
+                  icon: _testing
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.play_arrow, size: 18),
+                  label: Text(l10n.aiCliTest),
+                ),
               ),
               if (_result != null) ...[
                 const SizedBox(height: 8),

@@ -38,7 +38,10 @@ class GeminiService {
   /// "gemini:gemini-3.8-flash").
   String get modelLabel {
     final cli = _cli;
-    if (cli != null) return '${cli.provider.id}:${cli.model ?? 'default'}';
+    if (cli != null) {
+      final effort = cli.effort == null ? '' : '@${cli.effort}';
+      return '${cli.provider.id}:${cli.model ?? 'default'}$effort';
+    }
     return 'gemini:${AiModelPolicy.catalogEnrichment}';
   }
   bool get hasApiKey => _apiKey.isNotEmpty;
@@ -3619,12 +3622,13 @@ final geminiServiceProvider = Provider<GeminiService?>((ref) {
       ref.watch(settingsProvider.select((s) => s.geminiApiKey?.trim())) ?? '';
   final cliId = ref.watch(settingsProvider.select((s) => s.aiCliProvider));
   final cliModel = ref.watch(settingsProvider.select((s) => s.aiCliModel));
+  final cliEffort = ref.watch(settingsProvider.select((s) => s.aiCliEffort));
   final cliProvider = aiCliSupported
       ? AiCliProvider.fromId(cliId)
       : AiCliProvider.none;
   final cli = cliProvider == AiCliProvider.none
       ? null
-      : AiCliBackend(cliProvider, model: cliModel);
+      : AiCliBackend(cliProvider, model: cliModel, effort: cliEffort);
   if (key.isEmpty && cli == null) return null;
   final service = GeminiService(key, cli: cli);
   ref.onDispose(service.dispose);

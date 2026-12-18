@@ -1,4 +1,3 @@
-- Yeni: Akıllı listeler. İsteğinizi yazın ("çocuklarla izlenecek, korkutmayan animasyonlar", "90'ların gerilimleri"), yapay zeka kataloğunuzdan yaş sınırı ve içerik uyarılarını dikkate alarak bir liste kursun. Listeler ana sayfada görünür, eşleştirilmiş cihazlara (TV dahil) senkronla gider; yönetimi Ayarlar → Akıllı listeler'de.
-- Film ve dizi sayfalarında "… serisi · 3 / 8" rafı: kataloğunuzdaki aynı serinin yapımları izleme sırasıyla.
-- "Benzer yapımlar" rafı: tür, yönetmen, oyuncu, ruh hali ve konu benzerliğine göre; yapay zeka çağrısı gerektirmez, TV'de de çalışır. Sonuçlar veritabanında saklanır.
-- Yeni açılış ekranı: logo artık vektörel ve hareketli; dokunarak geçilebilir.
+- Yapay zeka ayarları yenilendi: Claude Code, Codex ve Antigravity için model ve düşünme düzeyi (efor) artık listeden seçiliyor. Listeler CLI'ın kendisinden canlı okunur; her CLI'ın seçimi ayrı kaydedilir, CLI değiştirip geri dönünce seçiminiz geri gelir.
+- Seçilen efor her CLI'a doğru biçimde iletilir (Claude --effort, Codex reasoning effort, Antigravity model düzeyi, Android'de Atölye).
+- Yeni açılış animasyonu: sinematik koyu arka plan, kendini çizen logo, enerji hatları ve ışık efektleri. Her ekranda (telefon, TV, 4K monitör) ekrana orantılı ve tam netlikte; artık Android TV'de de hareketli.

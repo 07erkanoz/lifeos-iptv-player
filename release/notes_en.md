@@ -1,4 +1,3 @@
-- New: Smart lists. Describe what you want ("animated films for kids, nothing scary", "best 90s thrillers") and the AI builds a list from your catalogue, respecting age ratings and content warnings. Lists show on the home screen and sync to paired devices, TV included; manage them in Settings → Smart lists.
-- Film and series pages show a "… · 3 / 8" rail: the other parts of the franchise in your catalogue, in watch order.
-- A "Similar titles" rail by genre, director, cast, mood and subject; no AI call needed, so it works on TV too. Results are stored in the database.
-- New start-up screen: the logo is now vector and animated; tap to skip.
+- Reworked AI settings: for Claude Code, Codex and Antigravity the model and reasoning effort are now picked from a list read live from the CLI itself. Each CLI keeps its own choice, so switching back restores it.
+- The chosen effort is passed to each CLI the way it expects (Claude --effort, Codex reasoning effort, Antigravity model level, Atölye on Android).
+- New start-up animation: a cinematic dark backdrop, a self-drawing logo, energy traces and light effects. Sized to the screen and sharp everywhere (phone, TV, 4K monitor); now animated on Android TV too.

@@ -1927,4 +1927,38 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get aiListsPresetMindBending => 'Akıl karıştıran bilim kurgular';
+
+  @override
+  String get aiCliModel => 'Model';
+
+  @override
+  String get aiCliEffort => 'Düşünme düzeyi (efor)';
+
+  @override
+  String aiCliDefaultNamed(String name) {
+    return 'Varsayılan ($name)';
+  }
+
+  @override
+  String get aiCliDefault => 'Varsayılan';
+
+  @override
+  String get aiCliModelsLoading => 'Modeller CLI\'dan okunuyor…';
+
+  @override
+  String get aiCliModelsFailed =>
+      'Model listesi CLI\'dan okunamadı; CLI\'nın varsayılanı kullanılır.';
+
+  @override
+  String get aiCliModelsAtolyeOld =>
+      'Atölye model listesini paylaşmıyor; Atölye\'yi güncelleyince liste gelir.';
+
+  @override
+  String aiCliModelNotListed(String name) {
+    return '$name (listede yok)';
+  }
+
+  @override
+  String get aiCliEffortNeedsModel =>
+      'Antigravity\'de düşünme düzeyi seçmek için önce bir model seçin.';
 }

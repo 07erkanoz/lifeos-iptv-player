@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lifeostv/domain/models/app_settings.dart';
 import 'package:lifeostv/main.dart';
@@ -29,7 +31,8 @@ class SettingsRepository {
   static const _keyOpenSubsApiKey = 'opensubtitles_api_key';
   static const _keyGeminiApiKey = 'gemini_api_key';
   static const _keyAiCliProvider = 'ai_cli_provider';
-  static const _keyAiCliModel = 'ai_cli_model';
+  static const _keyAiCliModel = 'ai_cli_model'; // before per-CLI choices
+  static const _keyAiCliChoices = 'ai_cli_choices';
   static const _keyContentLanguages = 'content_languages';
   static const _keySubtitleLang = 'subtitle_preferred_lang';
   static const _keySubtitleFontSize = 'subtitle_font_size';
@@ -45,6 +48,30 @@ class SettingsRepository {
   static const _keyAutoSyncEnabled = 'auto_sync_enabled';
   static const _keyCatalogEnrichment = 'catalog_enrichment_enabled';
   static const _keyVideoFitMode = 'video_fit_mode';
+
+  /// Per-CLI model/effort; a model saved before choices were per CLI
+  /// moves to the CLI that was selected then.
+  Map<String, String> _aiCliChoices() {
+    final out = <String, String>{};
+    try {
+      final raw = _prefs.getString(_keyAiCliChoices);
+      final d = raw == null ? null : jsonDecode(raw);
+      if (d is Map) {
+        d.forEach((k, v) {
+          if (k is String && v is String && v.trim().isNotEmpty) out[k] = v;
+        });
+      }
+    } catch (_) {}
+    final legacy = _prefs.getString(_keyAiCliModel)?.trim();
+    final provider = _prefs.getString(_keyAiCliProvider) ?? 'none';
+    if (legacy != null &&
+        legacy.isNotEmpty &&
+        provider != 'none' &&
+        !out.containsKey('$provider.model')) {
+      out['$provider.model'] = legacy;
+    }
+    return out;
+  }
 
   AppSettings loadSettings() {
     final themeIndex = _prefs.getInt(_keyTheme) ?? 2; // Default dark
@@ -75,7 +102,7 @@ class SettingsRepository {
       opensubtitlesApiKey: _prefs.getString(_keyOpenSubsApiKey),
       geminiApiKey: _prefs.getString(_keyGeminiApiKey),
       aiCliProvider: _prefs.getString(_keyAiCliProvider) ?? 'none',
-      aiCliModel: _prefs.getString(_keyAiCliModel),
+      aiCliChoices: _aiCliChoices(),
       contentLanguages: _prefs.getStringList(_keyContentLanguages),
       subtitlePreferredLanguage: _prefs.getString(_keySubtitleLang) ?? 'tr',
       subtitleFontSize: _prefs.getInt(_keySubtitleFontSize) ?? 55,
@@ -140,12 +167,11 @@ class SettingsRepository {
     } else {
       await _prefs.remove(_keyContentLanguages);
     }
-    final cliModel = settings.aiCliModel?.trim();
-    if (cliModel != null && cliModel.isNotEmpty) {
-      await _prefs.setString(_keyAiCliModel, cliModel);
-    } else {
-      await _prefs.remove(_keyAiCliModel);
-    }
+    await _prefs.setString(
+      _keyAiCliChoices,
+      jsonEncode(settings.aiCliChoices),
+    );
+    await _prefs.remove(_keyAiCliModel);
     await _prefs.setString(_keySubtitleLang, settings.subtitlePreferredLanguage);
     await _prefs.setInt(_keySubtitleFontSize, settings.subtitleFontSize);
     await _prefs.setString(_keySubtitleColor, settings.subtitleColor);

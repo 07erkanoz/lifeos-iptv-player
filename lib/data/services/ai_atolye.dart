@@ -117,12 +117,29 @@ abstract final class AtolyeAi {
     return _agents = found;
   }
 
-  /// [prompt] answered by [agent] ("claude" or "codex") with [model] (null
-  /// = its default): the text it wrote last.
+  /// [agent]'s models and effort levels as Atölye lists them (`modeller`);
+  /// null when this Atölye does not hand them to other apps.
+  static Future<Map<String, Object?>?> models(String agent) async {
+    if (!agents.contains(agent)) return null;
+    try {
+      final s = await _Socket.open();
+      try {
+        return await s.request('modeller', {'ajan': agent});
+      } finally {
+        await s.close();
+      }
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// [prompt] answered by [agent] ("claude" or "codex") with [model] and
+  /// [effort] (null = the CLI's own default): the text it wrote last.
   static Future<String> ask(
     String agent,
     String prompt, {
     String? model,
+    String? effort,
     Duration timeout = const Duration(seconds: 90),
     Future<void>? cancel,
   }) async {
@@ -133,7 +150,7 @@ abstract final class AtolyeAi {
         'ajan': agent,
         'mod': 'sor',
         'model': ?model,
-        'effort': agent == 'codex' ? 'low' : null,
+        'effort': ?effort,
         'baslik': 'LifeOS TV',
       });
       final o = opened['oturum'];

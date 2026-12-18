@@ -3625,6 +3625,60 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Akıl karıştıran bilim kurgular'**
   String get aiListsPresetMindBending;
+
+  /// No description provided for @aiCliModel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Model'**
+  String get aiCliModel;
+
+  /// No description provided for @aiCliEffort.
+  ///
+  /// In tr, this message translates to:
+  /// **'Düşünme düzeyi (efor)'**
+  String get aiCliEffort;
+
+  /// No description provided for @aiCliDefaultNamed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Varsayılan ({name})'**
+  String aiCliDefaultNamed(String name);
+
+  /// No description provided for @aiCliDefault.
+  ///
+  /// In tr, this message translates to:
+  /// **'Varsayılan'**
+  String get aiCliDefault;
+
+  /// No description provided for @aiCliModelsLoading.
+  ///
+  /// In tr, this message translates to:
+  /// **'Modeller CLI\'dan okunuyor…'**
+  String get aiCliModelsLoading;
+
+  /// No description provided for @aiCliModelsFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Model listesi CLI\'dan okunamadı; CLI\'nın varsayılanı kullanılır.'**
+  String get aiCliModelsFailed;
+
+  /// No description provided for @aiCliModelsAtolyeOld.
+  ///
+  /// In tr, this message translates to:
+  /// **'Atölye model listesini paylaşmıyor; Atölye\'yi güncelleyince liste gelir.'**
+  String get aiCliModelsAtolyeOld;
+
+  /// No description provided for @aiCliModelNotListed.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name} (listede yok)'**
+  String aiCliModelNotListed(String name);
+
+  /// No description provided for @aiCliEffortNeedsModel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Antigravity\'de düşünme düzeyi seçmek için önce bir model seçin.'**
+  String get aiCliEffortNeedsModel;
 }
 
 class _AppLocalizationsDelegate

@@ -1915,4 +1915,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiListsPresetMindBending => 'Mind-bending science fiction';
+
+  @override
+  String get aiCliModel => 'Model';
+
+  @override
+  String get aiCliEffort => 'Reasoning effort';
+
+  @override
+  String aiCliDefaultNamed(String name) {
+    return 'Default ($name)';
+  }
+
+  @override
+  String get aiCliDefault => 'Default';
+
+  @override
+  String get aiCliModelsLoading => 'Reading models from the CLI…';
+
+  @override
+  String get aiCliModelsFailed =>
+      'Could not read the model list from the CLI; its default is used.';
+
+  @override
+  String get aiCliModelsAtolyeOld =>
+      'Atölye does not share its model list; it appears once Atölye is updated.';
+
+  @override
+  String aiCliModelNotListed(String name) {
+    return '$name (not listed)';
+  }
+
+  @override
+  String get aiCliEffortNeedsModel =>
+      'Pick a model first to choose Antigravity\'s effort.';
 }

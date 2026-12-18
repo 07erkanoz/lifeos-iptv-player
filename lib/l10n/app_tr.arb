@@ -728,5 +728,16 @@
   "aiListsPresetNoScare": "Korkutmayan, hafif komediler",
   "aiListsPresetSaga": "Kataloğumdaki film serileri, izleme sırasıyla",
   "aiListsPreset90s": "90'ların en iyi gerilim filmleri",
-  "aiListsPresetMindBending": "Akıl karıştıran bilim kurgular"
+  "aiListsPresetMindBending": "Akıl karıştıran bilim kurgular",
+  "aiCliModel": "Model",
+  "aiCliEffort": "Düşünme düzeyi (efor)",
+  "aiCliDefaultNamed": "Varsayılan ({name})",
+  "@aiCliDefaultNamed": {"placeholders": {"name": {"type": "String"}}},
+  "aiCliDefault": "Varsayılan",
+  "aiCliModelsLoading": "Modeller CLI'dan okunuyor…",
+  "aiCliModelsFailed": "Model listesi CLI'dan okunamadı; CLI'nın varsayılanı kullanılır.",
+  "aiCliModelsAtolyeOld": "Atölye model listesini paylaşmıyor; Atölye'yi güncelleyince liste gelir.",
+  "aiCliModelNotListed": "{name} (listede yok)",
+  "@aiCliModelNotListed": {"placeholders": {"name": {"type": "String"}}},
+  "aiCliEffortNeedsModel": "Antigravity'de düşünme düzeyi seçmek için önce bir model seçin."
 }

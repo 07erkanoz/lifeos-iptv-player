@@ -689,5 +689,16 @@
   "aiListsPresetNoScare": "Light comedies, nothing scary",
   "aiListsPresetSaga": "Film series in my catalogue, in watch order",
   "aiListsPreset90s": "Best thrillers of the 90s",
-  "aiListsPresetMindBending": "Mind-bending science fiction"
+  "aiListsPresetMindBending": "Mind-bending science fiction",
+  "aiCliModel": "Model",
+  "aiCliEffort": "Reasoning effort",
+  "aiCliDefaultNamed": "Default ({name})",
+  "@aiCliDefaultNamed": {"placeholders": {"name": {"type": "String"}}},
+  "aiCliDefault": "Default",
+  "aiCliModelsLoading": "Reading models from the CLI…",
+  "aiCliModelsFailed": "Could not read the model list from the CLI; its default is used.",
+  "aiCliModelsAtolyeOld": "Atölye does not share its model list; it appears once Atölye is updated.",
+  "aiCliModelNotListed": "{name} (not listed)",
+  "@aiCliModelNotListed": {"placeholders": {"name": {"type": "String"}}},
+  "aiCliEffortNeedsModel": "Pick a model first to choose Antigravity's effort."
 }

@@ -25,15 +25,6 @@ enum AiCliProvider {
     orElse: () => AiCliProvider.none,
   );
 
-  /// Model suggestions shown in settings. Empty string = the CLI's own
-  /// default. Claude's default is its largest model, which is slow for
-  /// search; Sonnet is the balanced pick.
-  List<String> get suggestedModels => switch (this) {
-    AiCliProvider.claude => const ['sonnet', 'haiku', 'opus'],
-    AiCliProvider.codex => const [''],
-    AiCliProvider.antigravity => const [''],
-    AiCliProvider.none => const [],
-  };
 }
 
 /// CLIs run on desktop; on Android, Claude Code and Codex are reached
@@ -50,11 +41,26 @@ bool get aiCliSupported =>
 bool get aiCliThroughAtolye => !kIsWeb && Platform.isAndroid;
 
 class AiCliBackend {
-  AiCliBackend(this.provider, {String? model})
-    : model = (model == null || model.trim().isEmpty) ? null : model.trim();
+  AiCliBackend(this.provider, {String? model, String? effort})
+    : model = (model == null || model.trim().isEmpty) ? null : model.trim(),
+      effort = (effort == null || effort.trim().isEmpty)
+          ? null
+          : effort.trim();
 
   final AiCliProvider provider;
+
+  /// null = the CLI's own default model / effort.
   final String? model;
+  final String? effort;
+
+  /// What goes after `--model`. Antigravity names a model and its effort
+  /// in one id (`gemini-4-neon-high`); its default model is only known by
+  /// display name, so an effort without a model is dropped there.
+  String? get modelArg {
+    if (provider != AiCliProvider.antigravity) return model;
+    if (model == null) return null;
+    return effort == null ? model : '$model-$effort';
+  }
 
   // Each turn is a whole process (≈4–8 s, a few hundred MB for the Node
   // CLIs). Two at a time keeps the dashboard rails moving without
@@ -181,6 +187,7 @@ class AiCliBackend {
         provider.id,
         prompt,
         model: model,
+        effort: effort,
         // Termux starts the CLI cold: give it longer than desktop.
         timeout: timeout + const Duration(seconds: 30),
         cancel: operation?.cancelToken.whenCancel.then((_) {}),
@@ -262,6 +269,7 @@ class AiCliBackend {
           '--setting-sources',
           '',
           if (model != null) ...['--model', model!],
+          if (effort != null) ...['--effort', effort!],
         ]);
       case AiCliProvider.codex:
         outFile = File(
@@ -278,6 +286,7 @@ class AiCliBackend {
           '-o',
           outFile.path,
           if (model != null) ...['-m', model!],
+          if (effort != null) ...['-c', 'model_reasoning_effort="$effort"'],
           '-',
         ]);
       case AiCliProvider.antigravity:
@@ -290,7 +299,7 @@ class AiCliBackend {
           'json',
           '--print-timeout',
           '${timeout.inSeconds}s',
-          if (model != null) ...['--model', model!],
+          if (modelArg != null) ...['--model', modelArg!],
         ]);
       case AiCliProvider.none:
         throw const AiRequestException('cli_missing');

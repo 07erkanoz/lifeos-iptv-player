@@ -77,9 +77,37 @@ class AppSettings {
 
   // Desktop only: a signed-in coding-agent CLI ('claude', 'codex', 'agy')
   // that answers the AI text features instead of the Gemini API. 'none'
-  // keeps the Gemini key path. [aiCliModel] empty = the CLI's default.
+  // keeps the Gemini key path.
   final String aiCliProvider;
-  final String? aiCliModel;
+
+  // Model and effort picked for each CLI, kept per CLI so switching back
+  // restores them: `{'claude.model': 'sonnet', 'claude.effort': 'low'}`.
+  // Missing = the CLI's own default.
+  final Map<String, String> aiCliChoices;
+
+  String? get aiCliModel => aiCliChoices['$aiCliProvider.model'];
+  String? get aiCliEffort => aiCliChoices['$aiCliProvider.effort'];
+
+  /// [provider]'s model and effort replaced (null/empty = its default).
+  AppSettings withAiCliChoice(
+    String provider, {
+    required String? model,
+    required String? effort,
+  }) {
+    final next = Map<String, String>.of(aiCliChoices);
+    void put(String key, String? v) {
+      final t = v?.trim() ?? '';
+      if (t.isEmpty) {
+        next.remove(key);
+      } else {
+        next[key] = t;
+      }
+    }
+
+    put('$provider.model', model);
+    put('$provider.effort', effort);
+    return copyWith(aiCliChoices: next);
+  }
 
   // Languages kept in the "All movies/series" lists and home rails, as
   // ISO codes. Untagged titles always show; titles tagged "[DE]", "[FR]"…
@@ -179,7 +207,7 @@ class AppSettings {
     this.opensubtitlesApiKey,
     this.geminiApiKey,
     this.aiCliProvider = 'none',
-    this.aiCliModel,
+    this.aiCliChoices = const {},
     this.contentLanguages,
     this.subtitlePreferredLanguage = 'tr',
     this.subtitleFontSize = 55,
@@ -220,7 +248,7 @@ class AppSettings {
     String? geminiApiKey,
     bool clearGeminiApiKey = false,
     String? aiCliProvider,
-    String? aiCliModel,
+    Map<String, String>? aiCliChoices,
     List<String>? contentLanguages,
     String? subtitlePreferredLanguage,
     int? subtitleFontSize,
@@ -265,7 +293,7 @@ class AppSettings {
           ? null
           : (geminiApiKey ?? this.geminiApiKey),
       aiCliProvider: aiCliProvider ?? this.aiCliProvider,
-      aiCliModel: aiCliModel ?? this.aiCliModel,
+      aiCliChoices: aiCliChoices ?? this.aiCliChoices,
       contentLanguages: contentLanguages ?? this.contentLanguages,
       subtitlePreferredLanguage: subtitlePreferredLanguage ?? this.subtitlePreferredLanguage,
       subtitleFontSize: subtitleFontSize ?? this.subtitleFontSize,
