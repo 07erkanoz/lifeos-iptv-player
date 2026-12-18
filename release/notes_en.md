@@ -1,3 +1,4 @@
-- On Android phones the AI can now run through Atölye with Claude Code or Codex, no Gemini key needed. Allow it once with Settings → AI → "Connect to Atölye", then pick a model. Search, recommendations, summaries and catalogue knowledge use it.
-- The setting appears only when Atölye is installed on the phone, and the choice switches off by itself if Atölye is removed. It isn't shown on Android TV.
-- Cancelling a request that runs through Atölye also stops the turn in Atölye.
+- New: Smart lists. Describe what you want ("animated films for kids, nothing scary", "best 90s thrillers") and the AI builds a list from your catalogue, respecting age ratings and content warnings. Lists show on the home screen and sync to paired devices, TV included; manage them in Settings → Smart lists.
+- Film and series pages show a "… · 3 / 8" rail: the other parts of the franchise in your catalogue, in watch order.
+- A "Similar titles" rail by genre, director, cast, mood and subject; no AI call needed, so it works on TV too. Results are stored in the database.
+- New start-up screen: the logo is now vector and animated; tap to skip.

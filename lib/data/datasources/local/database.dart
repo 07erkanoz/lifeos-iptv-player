@@ -39,6 +39,9 @@ part 'account_scope.dart';
     BackupRestoreJournal,
     M3uIdentities,
     WorkEnrichment,
+    WorkSimilar,
+    AiLists,
+    AiListItems,
   ],
 )
 class AppDatabase extends _$AppDatabase with AccountQueries {
@@ -113,7 +116,7 @@ class AppDatabase extends _$AppDatabase with AccountQueries {
       super(executor);
 
   @override
-  int get schemaVersion => 32;
+  int get schemaVersion => 33;
 
   @override
   MigrationStrategy get migration =>
@@ -356,6 +359,14 @@ class AppDatabase extends _$AppDatabase with AccountQueries {
           await customStatement(
             'CREATE INDEX IF NOT EXISTS idx_work_enrichment_changed '
             'ON work_enrichment (changed_at, work_key)',
+          );
+          // v33 (Faz 3): similar-works cache and AI lists. Additive.
+          await Migrator(this).createTable(workSimilar);
+          await Migrator(this).createTable(aiLists);
+          await Migrator(this).createTable(aiListItems);
+          await customStatement(
+            'CREATE INDEX IF NOT EXISTS idx_work_enrichment_franchise '
+            'ON work_enrichment (franchise)',
           );
 
           // Nullable, additive metadata; no primary key changes. Probe also

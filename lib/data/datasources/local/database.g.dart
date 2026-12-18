@@ -12340,6 +12340,1392 @@ class WorkEnrichmentCompanion extends UpdateCompanion<WorkEnrichmentData> {
   }
 }
 
+class $WorkSimilarTable extends WorkSimilar
+    with TableInfo<$WorkSimilarTable, WorkSimilarData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $WorkSimilarTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _workKeyMeta = const VerificationMeta(
+    'workKey',
+  );
+  @override
+  late final GeneratedColumn<String> workKey = GeneratedColumn<String>(
+    'work_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _similarKeyMeta = const VerificationMeta(
+    'similarKey',
+  );
+  @override
+  late final GeneratedColumn<String> similarKey = GeneratedColumn<String>(
+    'similar_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _scoreMeta = const VerificationMeta('score');
+  @override
+  late final GeneratedColumn<double> score = GeneratedColumn<double>(
+    'score',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _rankMeta = const VerificationMeta('rank');
+  @override
+  late final GeneratedColumn<int> rank = GeneratedColumn<int>(
+    'rank',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _basisMeta = const VerificationMeta('basis');
+  @override
+  late final GeneratedColumn<String> basis = GeneratedColumn<String>(
+    'basis',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sourceStampMeta = const VerificationMeta(
+    'sourceStamp',
+  );
+  @override
+  late final GeneratedColumn<int> sourceStamp = GeneratedColumn<int>(
+    'source_stamp',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _computedAtMeta = const VerificationMeta(
+    'computedAt',
+  );
+  @override
+  late final GeneratedColumn<int> computedAt = GeneratedColumn<int>(
+    'computed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    workKey,
+    similarKey,
+    score,
+    rank,
+    basis,
+    sourceStamp,
+    computedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'work_similar';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<WorkSimilarData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('work_key')) {
+      context.handle(
+        _workKeyMeta,
+        workKey.isAcceptableOrUnknown(data['work_key']!, _workKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_workKeyMeta);
+    }
+    if (data.containsKey('similar_key')) {
+      context.handle(
+        _similarKeyMeta,
+        similarKey.isAcceptableOrUnknown(data['similar_key']!, _similarKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_similarKeyMeta);
+    }
+    if (data.containsKey('score')) {
+      context.handle(
+        _scoreMeta,
+        score.isAcceptableOrUnknown(data['score']!, _scoreMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_scoreMeta);
+    }
+    if (data.containsKey('rank')) {
+      context.handle(
+        _rankMeta,
+        rank.isAcceptableOrUnknown(data['rank']!, _rankMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_rankMeta);
+    }
+    if (data.containsKey('basis')) {
+      context.handle(
+        _basisMeta,
+        basis.isAcceptableOrUnknown(data['basis']!, _basisMeta),
+      );
+    }
+    if (data.containsKey('source_stamp')) {
+      context.handle(
+        _sourceStampMeta,
+        sourceStamp.isAcceptableOrUnknown(
+          data['source_stamp']!,
+          _sourceStampMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceStampMeta);
+    }
+    if (data.containsKey('computed_at')) {
+      context.handle(
+        _computedAtMeta,
+        computedAt.isAcceptableOrUnknown(data['computed_at']!, _computedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_computedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {workKey, similarKey};
+  @override
+  WorkSimilarData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return WorkSimilarData(
+      workKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}work_key'],
+      )!,
+      similarKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}similar_key'],
+      )!,
+      score: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}score'],
+      )!,
+      rank: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rank'],
+      )!,
+      basis: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}basis'],
+      ),
+      sourceStamp: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}source_stamp'],
+      )!,
+      computedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}computed_at'],
+      )!,
+    );
+  }
+
+  @override
+  $WorkSimilarTable createAlias(String alias) {
+    return $WorkSimilarTable(attachedDatabase, alias);
+  }
+}
+
+class WorkSimilarData extends DataClass implements Insertable<WorkSimilarData> {
+  final String workKey;
+  final String similarKey;
+  final double score;
+  final int rank;
+
+  /// Why they match: comma-separated axes ("franchise,director,genre").
+  final String? basis;
+  final int sourceStamp;
+  final int computedAt;
+  const WorkSimilarData({
+    required this.workKey,
+    required this.similarKey,
+    required this.score,
+    required this.rank,
+    this.basis,
+    required this.sourceStamp,
+    required this.computedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['work_key'] = Variable<String>(workKey);
+    map['similar_key'] = Variable<String>(similarKey);
+    map['score'] = Variable<double>(score);
+    map['rank'] = Variable<int>(rank);
+    if (!nullToAbsent || basis != null) {
+      map['basis'] = Variable<String>(basis);
+    }
+    map['source_stamp'] = Variable<int>(sourceStamp);
+    map['computed_at'] = Variable<int>(computedAt);
+    return map;
+  }
+
+  WorkSimilarCompanion toCompanion(bool nullToAbsent) {
+    return WorkSimilarCompanion(
+      workKey: Value(workKey),
+      similarKey: Value(similarKey),
+      score: Value(score),
+      rank: Value(rank),
+      basis: basis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(basis),
+      sourceStamp: Value(sourceStamp),
+      computedAt: Value(computedAt),
+    );
+  }
+
+  factory WorkSimilarData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return WorkSimilarData(
+      workKey: serializer.fromJson<String>(json['workKey']),
+      similarKey: serializer.fromJson<String>(json['similarKey']),
+      score: serializer.fromJson<double>(json['score']),
+      rank: serializer.fromJson<int>(json['rank']),
+      basis: serializer.fromJson<String?>(json['basis']),
+      sourceStamp: serializer.fromJson<int>(json['sourceStamp']),
+      computedAt: serializer.fromJson<int>(json['computedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'workKey': serializer.toJson<String>(workKey),
+      'similarKey': serializer.toJson<String>(similarKey),
+      'score': serializer.toJson<double>(score),
+      'rank': serializer.toJson<int>(rank),
+      'basis': serializer.toJson<String?>(basis),
+      'sourceStamp': serializer.toJson<int>(sourceStamp),
+      'computedAt': serializer.toJson<int>(computedAt),
+    };
+  }
+
+  WorkSimilarData copyWith({
+    String? workKey,
+    String? similarKey,
+    double? score,
+    int? rank,
+    Value<String?> basis = const Value.absent(),
+    int? sourceStamp,
+    int? computedAt,
+  }) => WorkSimilarData(
+    workKey: workKey ?? this.workKey,
+    similarKey: similarKey ?? this.similarKey,
+    score: score ?? this.score,
+    rank: rank ?? this.rank,
+    basis: basis.present ? basis.value : this.basis,
+    sourceStamp: sourceStamp ?? this.sourceStamp,
+    computedAt: computedAt ?? this.computedAt,
+  );
+  WorkSimilarData copyWithCompanion(WorkSimilarCompanion data) {
+    return WorkSimilarData(
+      workKey: data.workKey.present ? data.workKey.value : this.workKey,
+      similarKey: data.similarKey.present
+          ? data.similarKey.value
+          : this.similarKey,
+      score: data.score.present ? data.score.value : this.score,
+      rank: data.rank.present ? data.rank.value : this.rank,
+      basis: data.basis.present ? data.basis.value : this.basis,
+      sourceStamp: data.sourceStamp.present
+          ? data.sourceStamp.value
+          : this.sourceStamp,
+      computedAt: data.computedAt.present
+          ? data.computedAt.value
+          : this.computedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WorkSimilarData(')
+          ..write('workKey: $workKey, ')
+          ..write('similarKey: $similarKey, ')
+          ..write('score: $score, ')
+          ..write('rank: $rank, ')
+          ..write('basis: $basis, ')
+          ..write('sourceStamp: $sourceStamp, ')
+          ..write('computedAt: $computedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    workKey,
+    similarKey,
+    score,
+    rank,
+    basis,
+    sourceStamp,
+    computedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is WorkSimilarData &&
+          other.workKey == this.workKey &&
+          other.similarKey == this.similarKey &&
+          other.score == this.score &&
+          other.rank == this.rank &&
+          other.basis == this.basis &&
+          other.sourceStamp == this.sourceStamp &&
+          other.computedAt == this.computedAt);
+}
+
+class WorkSimilarCompanion extends UpdateCompanion<WorkSimilarData> {
+  final Value<String> workKey;
+  final Value<String> similarKey;
+  final Value<double> score;
+  final Value<int> rank;
+  final Value<String?> basis;
+  final Value<int> sourceStamp;
+  final Value<int> computedAt;
+  final Value<int> rowid;
+  const WorkSimilarCompanion({
+    this.workKey = const Value.absent(),
+    this.similarKey = const Value.absent(),
+    this.score = const Value.absent(),
+    this.rank = const Value.absent(),
+    this.basis = const Value.absent(),
+    this.sourceStamp = const Value.absent(),
+    this.computedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  WorkSimilarCompanion.insert({
+    required String workKey,
+    required String similarKey,
+    required double score,
+    required int rank,
+    this.basis = const Value.absent(),
+    required int sourceStamp,
+    required int computedAt,
+    this.rowid = const Value.absent(),
+  }) : workKey = Value(workKey),
+       similarKey = Value(similarKey),
+       score = Value(score),
+       rank = Value(rank),
+       sourceStamp = Value(sourceStamp),
+       computedAt = Value(computedAt);
+  static Insertable<WorkSimilarData> custom({
+    Expression<String>? workKey,
+    Expression<String>? similarKey,
+    Expression<double>? score,
+    Expression<int>? rank,
+    Expression<String>? basis,
+    Expression<int>? sourceStamp,
+    Expression<int>? computedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (workKey != null) 'work_key': workKey,
+      if (similarKey != null) 'similar_key': similarKey,
+      if (score != null) 'score': score,
+      if (rank != null) 'rank': rank,
+      if (basis != null) 'basis': basis,
+      if (sourceStamp != null) 'source_stamp': sourceStamp,
+      if (computedAt != null) 'computed_at': computedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  WorkSimilarCompanion copyWith({
+    Value<String>? workKey,
+    Value<String>? similarKey,
+    Value<double>? score,
+    Value<int>? rank,
+    Value<String?>? basis,
+    Value<int>? sourceStamp,
+    Value<int>? computedAt,
+    Value<int>? rowid,
+  }) {
+    return WorkSimilarCompanion(
+      workKey: workKey ?? this.workKey,
+      similarKey: similarKey ?? this.similarKey,
+      score: score ?? this.score,
+      rank: rank ?? this.rank,
+      basis: basis ?? this.basis,
+      sourceStamp: sourceStamp ?? this.sourceStamp,
+      computedAt: computedAt ?? this.computedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (workKey.present) {
+      map['work_key'] = Variable<String>(workKey.value);
+    }
+    if (similarKey.present) {
+      map['similar_key'] = Variable<String>(similarKey.value);
+    }
+    if (score.present) {
+      map['score'] = Variable<double>(score.value);
+    }
+    if (rank.present) {
+      map['rank'] = Variable<int>(rank.value);
+    }
+    if (basis.present) {
+      map['basis'] = Variable<String>(basis.value);
+    }
+    if (sourceStamp.present) {
+      map['source_stamp'] = Variable<int>(sourceStamp.value);
+    }
+    if (computedAt.present) {
+      map['computed_at'] = Variable<int>(computedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WorkSimilarCompanion(')
+          ..write('workKey: $workKey, ')
+          ..write('similarKey: $similarKey, ')
+          ..write('score: $score, ')
+          ..write('rank: $rank, ')
+          ..write('basis: $basis, ')
+          ..write('sourceStamp: $sourceStamp, ')
+          ..write('computedAt: $computedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AiListsTable extends AiLists with TableInfo<$AiListsTable, AiList> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AiListsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _promptMeta = const VerificationMeta('prompt');
+  @override
+  late final GeneratedColumn<String> prompt = GeneratedColumn<String>(
+    'prompt',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('mixed'),
+  );
+  static const VerificationMeta _pinnedMeta = const VerificationMeta('pinned');
+  @override
+  late final GeneratedColumn<bool> pinned = GeneratedColumn<bool>(
+    'pinned',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pinned" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _modelMeta = const VerificationMeta('model');
+  @override
+  late final GeneratedColumn<String> model = GeneratedColumn<String>(
+    'model',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _deviceIdMeta = const VerificationMeta(
+    'deviceId',
+  );
+  @override
+  late final GeneratedColumn<String> deviceId = GeneratedColumn<String>(
+    'device_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    title,
+    prompt,
+    kind,
+    pinned,
+    deleted,
+    model,
+    deviceId,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'ai_lists';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AiList> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('prompt')) {
+      context.handle(
+        _promptMeta,
+        prompt.isAcceptableOrUnknown(data['prompt']!, _promptMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_promptMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    }
+    if (data.containsKey('pinned')) {
+      context.handle(
+        _pinnedMeta,
+        pinned.isAcceptableOrUnknown(data['pinned']!, _pinnedMeta),
+      );
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('model')) {
+      context.handle(
+        _modelMeta,
+        model.isAcceptableOrUnknown(data['model']!, _modelMeta),
+      );
+    }
+    if (data.containsKey('device_id')) {
+      context.handle(
+        _deviceIdMeta,
+        deviceId.isAcceptableOrUnknown(data['device_id']!, _deviceIdMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AiList map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AiList(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      prompt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}prompt'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      pinned: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pinned'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      model: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}model'],
+      ),
+      deviceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}device_id'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $AiListsTable createAlias(String alias) {
+    return $AiListsTable(attachedDatabase, alias);
+  }
+}
+
+class AiList extends DataClass implements Insertable<AiList> {
+  final String id;
+  final String title;
+  final String prompt;
+
+  /// 'movie' | 'series' | 'mixed'.
+  final String kind;
+  final bool pinned;
+  final bool deleted;
+  final String? model;
+  final String? deviceId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const AiList({
+    required this.id,
+    required this.title,
+    required this.prompt,
+    required this.kind,
+    required this.pinned,
+    required this.deleted,
+    this.model,
+    this.deviceId,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['title'] = Variable<String>(title);
+    map['prompt'] = Variable<String>(prompt);
+    map['kind'] = Variable<String>(kind);
+    map['pinned'] = Variable<bool>(pinned);
+    map['deleted'] = Variable<bool>(deleted);
+    if (!nullToAbsent || model != null) {
+      map['model'] = Variable<String>(model);
+    }
+    if (!nullToAbsent || deviceId != null) {
+      map['device_id'] = Variable<String>(deviceId);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  AiListsCompanion toCompanion(bool nullToAbsent) {
+    return AiListsCompanion(
+      id: Value(id),
+      title: Value(title),
+      prompt: Value(prompt),
+      kind: Value(kind),
+      pinned: Value(pinned),
+      deleted: Value(deleted),
+      model: model == null && nullToAbsent
+          ? const Value.absent()
+          : Value(model),
+      deviceId: deviceId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deviceId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory AiList.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AiList(
+      id: serializer.fromJson<String>(json['id']),
+      title: serializer.fromJson<String>(json['title']),
+      prompt: serializer.fromJson<String>(json['prompt']),
+      kind: serializer.fromJson<String>(json['kind']),
+      pinned: serializer.fromJson<bool>(json['pinned']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      model: serializer.fromJson<String?>(json['model']),
+      deviceId: serializer.fromJson<String?>(json['deviceId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'title': serializer.toJson<String>(title),
+      'prompt': serializer.toJson<String>(prompt),
+      'kind': serializer.toJson<String>(kind),
+      'pinned': serializer.toJson<bool>(pinned),
+      'deleted': serializer.toJson<bool>(deleted),
+      'model': serializer.toJson<String?>(model),
+      'deviceId': serializer.toJson<String?>(deviceId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  AiList copyWith({
+    String? id,
+    String? title,
+    String? prompt,
+    String? kind,
+    bool? pinned,
+    bool? deleted,
+    Value<String?> model = const Value.absent(),
+    Value<String?> deviceId = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => AiList(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    prompt: prompt ?? this.prompt,
+    kind: kind ?? this.kind,
+    pinned: pinned ?? this.pinned,
+    deleted: deleted ?? this.deleted,
+    model: model.present ? model.value : this.model,
+    deviceId: deviceId.present ? deviceId.value : this.deviceId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  AiList copyWithCompanion(AiListsCompanion data) {
+    return AiList(
+      id: data.id.present ? data.id.value : this.id,
+      title: data.title.present ? data.title.value : this.title,
+      prompt: data.prompt.present ? data.prompt.value : this.prompt,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      pinned: data.pinned.present ? data.pinned.value : this.pinned,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      model: data.model.present ? data.model.value : this.model,
+      deviceId: data.deviceId.present ? data.deviceId.value : this.deviceId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AiList(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('prompt: $prompt, ')
+          ..write('kind: $kind, ')
+          ..write('pinned: $pinned, ')
+          ..write('deleted: $deleted, ')
+          ..write('model: $model, ')
+          ..write('deviceId: $deviceId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    title,
+    prompt,
+    kind,
+    pinned,
+    deleted,
+    model,
+    deviceId,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AiList &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.prompt == this.prompt &&
+          other.kind == this.kind &&
+          other.pinned == this.pinned &&
+          other.deleted == this.deleted &&
+          other.model == this.model &&
+          other.deviceId == this.deviceId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class AiListsCompanion extends UpdateCompanion<AiList> {
+  final Value<String> id;
+  final Value<String> title;
+  final Value<String> prompt;
+  final Value<String> kind;
+  final Value<bool> pinned;
+  final Value<bool> deleted;
+  final Value<String?> model;
+  final Value<String?> deviceId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const AiListsCompanion({
+    this.id = const Value.absent(),
+    this.title = const Value.absent(),
+    this.prompt = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.pinned = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.model = const Value.absent(),
+    this.deviceId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AiListsCompanion.insert({
+    required String id,
+    required String title,
+    required String prompt,
+    this.kind = const Value.absent(),
+    this.pinned = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.model = const Value.absent(),
+    this.deviceId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       title = Value(title),
+       prompt = Value(prompt);
+  static Insertable<AiList> custom({
+    Expression<String>? id,
+    Expression<String>? title,
+    Expression<String>? prompt,
+    Expression<String>? kind,
+    Expression<bool>? pinned,
+    Expression<bool>? deleted,
+    Expression<String>? model,
+    Expression<String>? deviceId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (title != null) 'title': title,
+      if (prompt != null) 'prompt': prompt,
+      if (kind != null) 'kind': kind,
+      if (pinned != null) 'pinned': pinned,
+      if (deleted != null) 'deleted': deleted,
+      if (model != null) 'model': model,
+      if (deviceId != null) 'device_id': deviceId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AiListsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? title,
+    Value<String>? prompt,
+    Value<String>? kind,
+    Value<bool>? pinned,
+    Value<bool>? deleted,
+    Value<String?>? model,
+    Value<String?>? deviceId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return AiListsCompanion(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      prompt: prompt ?? this.prompt,
+      kind: kind ?? this.kind,
+      pinned: pinned ?? this.pinned,
+      deleted: deleted ?? this.deleted,
+      model: model ?? this.model,
+      deviceId: deviceId ?? this.deviceId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (prompt.present) {
+      map['prompt'] = Variable<String>(prompt.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (pinned.present) {
+      map['pinned'] = Variable<bool>(pinned.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (model.present) {
+      map['model'] = Variable<String>(model.value);
+    }
+    if (deviceId.present) {
+      map['device_id'] = Variable<String>(deviceId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AiListsCompanion(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('prompt: $prompt, ')
+          ..write('kind: $kind, ')
+          ..write('pinned: $pinned, ')
+          ..write('deleted: $deleted, ')
+          ..write('model: $model, ')
+          ..write('deviceId: $deviceId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AiListItemsTable extends AiListItems
+    with TableInfo<$AiListItemsTable, AiListItem> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AiListItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _listIdMeta = const VerificationMeta('listId');
+  @override
+  late final GeneratedColumn<String> listId = GeneratedColumn<String>(
+    'list_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _workKeyMeta = const VerificationMeta(
+    'workKey',
+  );
+  @override
+  late final GeneratedColumn<String> workKey = GeneratedColumn<String>(
+    'work_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _reasonMeta = const VerificationMeta('reason');
+  @override
+  late final GeneratedColumn<String> reason = GeneratedColumn<String>(
+    'reason',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [listId, workKey, position, reason];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'ai_list_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AiListItem> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('list_id')) {
+      context.handle(
+        _listIdMeta,
+        listId.isAcceptableOrUnknown(data['list_id']!, _listIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_listIdMeta);
+    }
+    if (data.containsKey('work_key')) {
+      context.handle(
+        _workKeyMeta,
+        workKey.isAcceptableOrUnknown(data['work_key']!, _workKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_workKeyMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    if (data.containsKey('reason')) {
+      context.handle(
+        _reasonMeta,
+        reason.isAcceptableOrUnknown(data['reason']!, _reasonMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {listId, workKey};
+  @override
+  AiListItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AiListItem(
+      listId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}list_id'],
+      )!,
+      workKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}work_key'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      reason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reason'],
+      ),
+    );
+  }
+
+  @override
+  $AiListItemsTable createAlias(String alias) {
+    return $AiListItemsTable(attachedDatabase, alias);
+  }
+}
+
+class AiListItem extends DataClass implements Insertable<AiListItem> {
+  final String listId;
+  final String workKey;
+  final int position;
+
+  /// One short line on why it is in the list, in the app language.
+  final String? reason;
+  const AiListItem({
+    required this.listId,
+    required this.workKey,
+    required this.position,
+    this.reason,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['list_id'] = Variable<String>(listId);
+    map['work_key'] = Variable<String>(workKey);
+    map['position'] = Variable<int>(position);
+    if (!nullToAbsent || reason != null) {
+      map['reason'] = Variable<String>(reason);
+    }
+    return map;
+  }
+
+  AiListItemsCompanion toCompanion(bool nullToAbsent) {
+    return AiListItemsCompanion(
+      listId: Value(listId),
+      workKey: Value(workKey),
+      position: Value(position),
+      reason: reason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reason),
+    );
+  }
+
+  factory AiListItem.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AiListItem(
+      listId: serializer.fromJson<String>(json['listId']),
+      workKey: serializer.fromJson<String>(json['workKey']),
+      position: serializer.fromJson<int>(json['position']),
+      reason: serializer.fromJson<String?>(json['reason']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'listId': serializer.toJson<String>(listId),
+      'workKey': serializer.toJson<String>(workKey),
+      'position': serializer.toJson<int>(position),
+      'reason': serializer.toJson<String?>(reason),
+    };
+  }
+
+  AiListItem copyWith({
+    String? listId,
+    String? workKey,
+    int? position,
+    Value<String?> reason = const Value.absent(),
+  }) => AiListItem(
+    listId: listId ?? this.listId,
+    workKey: workKey ?? this.workKey,
+    position: position ?? this.position,
+    reason: reason.present ? reason.value : this.reason,
+  );
+  AiListItem copyWithCompanion(AiListItemsCompanion data) {
+    return AiListItem(
+      listId: data.listId.present ? data.listId.value : this.listId,
+      workKey: data.workKey.present ? data.workKey.value : this.workKey,
+      position: data.position.present ? data.position.value : this.position,
+      reason: data.reason.present ? data.reason.value : this.reason,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AiListItem(')
+          ..write('listId: $listId, ')
+          ..write('workKey: $workKey, ')
+          ..write('position: $position, ')
+          ..write('reason: $reason')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(listId, workKey, position, reason);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AiListItem &&
+          other.listId == this.listId &&
+          other.workKey == this.workKey &&
+          other.position == this.position &&
+          other.reason == this.reason);
+}
+
+class AiListItemsCompanion extends UpdateCompanion<AiListItem> {
+  final Value<String> listId;
+  final Value<String> workKey;
+  final Value<int> position;
+  final Value<String?> reason;
+  final Value<int> rowid;
+  const AiListItemsCompanion({
+    this.listId = const Value.absent(),
+    this.workKey = const Value.absent(),
+    this.position = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AiListItemsCompanion.insert({
+    required String listId,
+    required String workKey,
+    required int position,
+    this.reason = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : listId = Value(listId),
+       workKey = Value(workKey),
+       position = Value(position);
+  static Insertable<AiListItem> custom({
+    Expression<String>? listId,
+    Expression<String>? workKey,
+    Expression<int>? position,
+    Expression<String>? reason,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (listId != null) 'list_id': listId,
+      if (workKey != null) 'work_key': workKey,
+      if (position != null) 'position': position,
+      if (reason != null) 'reason': reason,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AiListItemsCompanion copyWith({
+    Value<String>? listId,
+    Value<String>? workKey,
+    Value<int>? position,
+    Value<String?>? reason,
+    Value<int>? rowid,
+  }) {
+    return AiListItemsCompanion(
+      listId: listId ?? this.listId,
+      workKey: workKey ?? this.workKey,
+      position: position ?? this.position,
+      reason: reason ?? this.reason,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (listId.present) {
+      map['list_id'] = Variable<String>(listId.value);
+    }
+    if (workKey.present) {
+      map['work_key'] = Variable<String>(workKey.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (reason.present) {
+      map['reason'] = Variable<String>(reason.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AiListItemsCompanion(')
+          ..write('listId: $listId, ')
+          ..write('workKey: $workKey, ')
+          ..write('position: $position, ')
+          ..write('reason: $reason, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -12372,6 +13758,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $BackupRestoreJournalTable(this);
   late final $M3uIdentitiesTable m3uIdentities = $M3uIdentitiesTable(this);
   late final $WorkEnrichmentTable workEnrichment = $WorkEnrichmentTable(this);
+  late final $WorkSimilarTable workSimilar = $WorkSimilarTable(this);
+  late final $AiListsTable aiLists = $AiListsTable(this);
+  late final $AiListItemsTable aiListItems = $AiListItemsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -12400,6 +13789,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     backupRestoreJournal,
     m3uIdentities,
     workEnrichment,
+    workSimilar,
+    aiLists,
+    aiListItems,
   ];
 }
 
@@ -19019,6 +20411,720 @@ typedef $$WorkEnrichmentTableProcessedTableManager =
       WorkEnrichmentData,
       PrefetchHooks Function()
     >;
+typedef $$WorkSimilarTableCreateCompanionBuilder =
+    WorkSimilarCompanion Function({
+      required String workKey,
+      required String similarKey,
+      required double score,
+      required int rank,
+      Value<String?> basis,
+      required int sourceStamp,
+      required int computedAt,
+      Value<int> rowid,
+    });
+typedef $$WorkSimilarTableUpdateCompanionBuilder =
+    WorkSimilarCompanion Function({
+      Value<String> workKey,
+      Value<String> similarKey,
+      Value<double> score,
+      Value<int> rank,
+      Value<String?> basis,
+      Value<int> sourceStamp,
+      Value<int> computedAt,
+      Value<int> rowid,
+    });
+
+class $$WorkSimilarTableFilterComposer
+    extends Composer<_$AppDatabase, $WorkSimilarTable> {
+  $$WorkSimilarTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get workKey => $composableBuilder(
+    column: $table.workKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get similarKey => $composableBuilder(
+    column: $table.similarKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get score => $composableBuilder(
+    column: $table.score,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rank => $composableBuilder(
+    column: $table.rank,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get basis => $composableBuilder(
+    column: $table.basis,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sourceStamp => $composableBuilder(
+    column: $table.sourceStamp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get computedAt => $composableBuilder(
+    column: $table.computedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$WorkSimilarTableOrderingComposer
+    extends Composer<_$AppDatabase, $WorkSimilarTable> {
+  $$WorkSimilarTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get workKey => $composableBuilder(
+    column: $table.workKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get similarKey => $composableBuilder(
+    column: $table.similarKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get score => $composableBuilder(
+    column: $table.score,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rank => $composableBuilder(
+    column: $table.rank,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get basis => $composableBuilder(
+    column: $table.basis,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sourceStamp => $composableBuilder(
+    column: $table.sourceStamp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get computedAt => $composableBuilder(
+    column: $table.computedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$WorkSimilarTableAnnotationComposer
+    extends Composer<_$AppDatabase, $WorkSimilarTable> {
+  $$WorkSimilarTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get workKey =>
+      $composableBuilder(column: $table.workKey, builder: (column) => column);
+
+  GeneratedColumn<String> get similarKey => $composableBuilder(
+    column: $table.similarKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get score =>
+      $composableBuilder(column: $table.score, builder: (column) => column);
+
+  GeneratedColumn<int> get rank =>
+      $composableBuilder(column: $table.rank, builder: (column) => column);
+
+  GeneratedColumn<String> get basis =>
+      $composableBuilder(column: $table.basis, builder: (column) => column);
+
+  GeneratedColumn<int> get sourceStamp => $composableBuilder(
+    column: $table.sourceStamp,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get computedAt => $composableBuilder(
+    column: $table.computedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$WorkSimilarTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $WorkSimilarTable,
+          WorkSimilarData,
+          $$WorkSimilarTableFilterComposer,
+          $$WorkSimilarTableOrderingComposer,
+          $$WorkSimilarTableAnnotationComposer,
+          $$WorkSimilarTableCreateCompanionBuilder,
+          $$WorkSimilarTableUpdateCompanionBuilder,
+          (
+            WorkSimilarData,
+            BaseReferences<_$AppDatabase, $WorkSimilarTable, WorkSimilarData>,
+          ),
+          WorkSimilarData,
+          PrefetchHooks Function()
+        > {
+  $$WorkSimilarTableTableManager(_$AppDatabase db, $WorkSimilarTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$WorkSimilarTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$WorkSimilarTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$WorkSimilarTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> workKey = const Value.absent(),
+                Value<String> similarKey = const Value.absent(),
+                Value<double> score = const Value.absent(),
+                Value<int> rank = const Value.absent(),
+                Value<String?> basis = const Value.absent(),
+                Value<int> sourceStamp = const Value.absent(),
+                Value<int> computedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => WorkSimilarCompanion(
+                workKey: workKey,
+                similarKey: similarKey,
+                score: score,
+                rank: rank,
+                basis: basis,
+                sourceStamp: sourceStamp,
+                computedAt: computedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String workKey,
+                required String similarKey,
+                required double score,
+                required int rank,
+                Value<String?> basis = const Value.absent(),
+                required int sourceStamp,
+                required int computedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => WorkSimilarCompanion.insert(
+                workKey: workKey,
+                similarKey: similarKey,
+                score: score,
+                rank: rank,
+                basis: basis,
+                sourceStamp: sourceStamp,
+                computedAt: computedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$WorkSimilarTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $WorkSimilarTable,
+      WorkSimilarData,
+      $$WorkSimilarTableFilterComposer,
+      $$WorkSimilarTableOrderingComposer,
+      $$WorkSimilarTableAnnotationComposer,
+      $$WorkSimilarTableCreateCompanionBuilder,
+      $$WorkSimilarTableUpdateCompanionBuilder,
+      (
+        WorkSimilarData,
+        BaseReferences<_$AppDatabase, $WorkSimilarTable, WorkSimilarData>,
+      ),
+      WorkSimilarData,
+      PrefetchHooks Function()
+    >;
+typedef $$AiListsTableCreateCompanionBuilder =
+    AiListsCompanion Function({
+      required String id,
+      required String title,
+      required String prompt,
+      Value<String> kind,
+      Value<bool> pinned,
+      Value<bool> deleted,
+      Value<String?> model,
+      Value<String?> deviceId,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$AiListsTableUpdateCompanionBuilder =
+    AiListsCompanion Function({
+      Value<String> id,
+      Value<String> title,
+      Value<String> prompt,
+      Value<String> kind,
+      Value<bool> pinned,
+      Value<bool> deleted,
+      Value<String?> model,
+      Value<String?> deviceId,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$AiListsTableFilterComposer
+    extends Composer<_$AppDatabase, $AiListsTable> {
+  $$AiListsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get prompt => $composableBuilder(
+    column: $table.prompt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pinned => $composableBuilder(
+    column: $table.pinned,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get model => $composableBuilder(
+    column: $table.model,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get deviceId => $composableBuilder(
+    column: $table.deviceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AiListsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AiListsTable> {
+  $$AiListsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get prompt => $composableBuilder(
+    column: $table.prompt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get pinned => $composableBuilder(
+    column: $table.pinned,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get model => $composableBuilder(
+    column: $table.model,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get deviceId => $composableBuilder(
+    column: $table.deviceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AiListsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AiListsTable> {
+  $$AiListsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get prompt =>
+      $composableBuilder(column: $table.prompt, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<bool> get pinned =>
+      $composableBuilder(column: $table.pinned, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get model =>
+      $composableBuilder(column: $table.model, builder: (column) => column);
+
+  GeneratedColumn<String> get deviceId =>
+      $composableBuilder(column: $table.deviceId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$AiListsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AiListsTable,
+          AiList,
+          $$AiListsTableFilterComposer,
+          $$AiListsTableOrderingComposer,
+          $$AiListsTableAnnotationComposer,
+          $$AiListsTableCreateCompanionBuilder,
+          $$AiListsTableUpdateCompanionBuilder,
+          (AiList, BaseReferences<_$AppDatabase, $AiListsTable, AiList>),
+          AiList,
+          PrefetchHooks Function()
+        > {
+  $$AiListsTableTableManager(_$AppDatabase db, $AiListsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AiListsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AiListsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AiListsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> prompt = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<bool> pinned = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String?> model = const Value.absent(),
+                Value<String?> deviceId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AiListsCompanion(
+                id: id,
+                title: title,
+                prompt: prompt,
+                kind: kind,
+                pinned: pinned,
+                deleted: deleted,
+                model: model,
+                deviceId: deviceId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String title,
+                required String prompt,
+                Value<String> kind = const Value.absent(),
+                Value<bool> pinned = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String?> model = const Value.absent(),
+                Value<String?> deviceId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AiListsCompanion.insert(
+                id: id,
+                title: title,
+                prompt: prompt,
+                kind: kind,
+                pinned: pinned,
+                deleted: deleted,
+                model: model,
+                deviceId: deviceId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AiListsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AiListsTable,
+      AiList,
+      $$AiListsTableFilterComposer,
+      $$AiListsTableOrderingComposer,
+      $$AiListsTableAnnotationComposer,
+      $$AiListsTableCreateCompanionBuilder,
+      $$AiListsTableUpdateCompanionBuilder,
+      (AiList, BaseReferences<_$AppDatabase, $AiListsTable, AiList>),
+      AiList,
+      PrefetchHooks Function()
+    >;
+typedef $$AiListItemsTableCreateCompanionBuilder =
+    AiListItemsCompanion Function({
+      required String listId,
+      required String workKey,
+      required int position,
+      Value<String?> reason,
+      Value<int> rowid,
+    });
+typedef $$AiListItemsTableUpdateCompanionBuilder =
+    AiListItemsCompanion Function({
+      Value<String> listId,
+      Value<String> workKey,
+      Value<int> position,
+      Value<String?> reason,
+      Value<int> rowid,
+    });
+
+class $$AiListItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $AiListItemsTable> {
+  $$AiListItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get listId => $composableBuilder(
+    column: $table.listId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get workKey => $composableBuilder(
+    column: $table.workKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AiListItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AiListItemsTable> {
+  $$AiListItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get listId => $composableBuilder(
+    column: $table.listId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get workKey => $composableBuilder(
+    column: $table.workKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AiListItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AiListItemsTable> {
+  $$AiListItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get listId =>
+      $composableBuilder(column: $table.listId, builder: (column) => column);
+
+  GeneratedColumn<String> get workKey =>
+      $composableBuilder(column: $table.workKey, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<String> get reason =>
+      $composableBuilder(column: $table.reason, builder: (column) => column);
+}
+
+class $$AiListItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AiListItemsTable,
+          AiListItem,
+          $$AiListItemsTableFilterComposer,
+          $$AiListItemsTableOrderingComposer,
+          $$AiListItemsTableAnnotationComposer,
+          $$AiListItemsTableCreateCompanionBuilder,
+          $$AiListItemsTableUpdateCompanionBuilder,
+          (
+            AiListItem,
+            BaseReferences<_$AppDatabase, $AiListItemsTable, AiListItem>,
+          ),
+          AiListItem,
+          PrefetchHooks Function()
+        > {
+  $$AiListItemsTableTableManager(_$AppDatabase db, $AiListItemsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AiListItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AiListItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AiListItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> listId = const Value.absent(),
+                Value<String> workKey = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<String?> reason = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AiListItemsCompanion(
+                listId: listId,
+                workKey: workKey,
+                position: position,
+                reason: reason,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String listId,
+                required String workKey,
+                required int position,
+                Value<String?> reason = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AiListItemsCompanion.insert(
+                listId: listId,
+                workKey: workKey,
+                position: position,
+                reason: reason,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AiListItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AiListItemsTable,
+      AiListItem,
+      $$AiListItemsTableFilterComposer,
+      $$AiListItemsTableOrderingComposer,
+      $$AiListItemsTableAnnotationComposer,
+      $$AiListItemsTableCreateCompanionBuilder,
+      $$AiListItemsTableUpdateCompanionBuilder,
+      (
+        AiListItem,
+        BaseReferences<_$AppDatabase, $AiListItemsTable, AiListItem>,
+      ),
+      AiListItem,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -19072,6 +21178,12 @@ class $AppDatabaseManager {
       $$M3uIdentitiesTableTableManager(_db, _db.m3uIdentities);
   $$WorkEnrichmentTableTableManager get workEnrichment =>
       $$WorkEnrichmentTableTableManager(_db, _db.workEnrichment);
+  $$WorkSimilarTableTableManager get workSimilar =>
+      $$WorkSimilarTableTableManager(_db, _db.workSimilar);
+  $$AiListsTableTableManager get aiLists =>
+      $$AiListsTableTableManager(_db, _db.aiLists);
+  $$AiListItemsTableTableManager get aiListItems =>
+      $$AiListItemsTableTableManager(_db, _db.aiListItems);
 }
 
 // **************************************************************************

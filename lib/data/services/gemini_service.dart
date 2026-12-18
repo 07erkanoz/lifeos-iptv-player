@@ -3183,6 +3183,159 @@ Respond with JSON only, matching the schema:
     }
   }
 
+  /// One JSON-object turn (Gemini or the selected CLI). Null on failure.
+  Future<Map<String, dynamic>?> _jsonTurn({
+    required String system,
+    required String user,
+    required Map<String, dynamic> schema,
+    int maxOutputTokens = 4096,
+    Duration timeout = const Duration(seconds: 90),
+  }) async {
+    if (!_canGenerate) return null;
+    try {
+      final res = await _post(
+        '$_endpoint/${AiModelPolicy.textModel}:generateContent',
+        options: Options(receiveTimeout: timeout),
+        cliTimeout: timeout,
+        data: {
+          'systemInstruction': {
+            'parts': [
+              {'text': system},
+            ],
+          },
+          'contents': [
+            {
+              'role': 'user',
+              'parts': [
+                {'text': user},
+              ],
+            },
+          ],
+          'generationConfig': {
+            'responseMimeType': 'application/json',
+            'responseSchema': schema,
+            'maxOutputTokens': maxOutputTokens,
+          },
+        },
+      );
+      final candidates = res.data?['candidates'];
+      if (candidates is! List || candidates.isEmpty) return null;
+      final content = (candidates.first as Map)['content'];
+      if (content is! Map || content['parts'] is! List) return null;
+      final text = readResponseText(content['parts'] as List);
+      if (text == null) return null;
+      final start = text.indexOf('{');
+      final end = text.lastIndexOf('}');
+      if (start < 0 || end <= start) return null;
+      final decoded = jsonDecode(text.substring(start, end + 1));
+      return decoded is Map ? decoded.cast<String, dynamic>() : null;
+    } catch (_) {
+      _noteFailure('request_or_parse_failure');
+      return null;
+    }
+  }
+
+  /// Turns a smart-list request ("korkutmayan 90'lar komedileri") into
+  /// catalogue filters. Fields the request doesn't mention are omitted.
+  Future<Map<String, dynamic>?> parseListRequest(
+    String request, {
+    String targetLanguage = 'tr',
+  }) => _jsonTurn(
+    timeout: const Duration(seconds: 60),
+    system: """
+You turn a viewer's request for a film/series list into catalogue filters.
+Return JSON only. Fields (omit what the request does not imply):
+- title: a short list title in language "$targetLanguage" (max 40 chars).
+- kind: "movie", "series" or "mixed".
+- genres: ids from exactly: action, adventure, animation, biography, comedy,
+  crime, documentary, drama, family, fantasy, history, horror, music,
+  mystery, romance, scifi, thriller, war, western, sport.
+- excludeGenres: same ids, for "not horror" style requests.
+- words: up to 8 short words/phrases in "$targetLanguage" AND English to
+  match moods, themes, keywords, franchise, director or cast
+  (e.g. "uzay", "space", "Nolan", "heist").
+- yearFrom, yearTo: release years ("90'lar" = 1990..1999).
+- maxAge: highest allowed age rating number (7, 13, 16, 18) for
+  "çocuklarla", "aile" style requests.
+- maxViolence, maxSex, maxLanguage, maxFear: 0..3 limits ("korkutmayan"
+  = maxFear 1).
+- size: how many titles they want (default 20, max 40).
+""",
+    user: 'REQUEST: $request',
+    schema: const {
+      'type': 'OBJECT',
+      'properties': {
+        'title': {'type': 'STRING'},
+        'kind': {'type': 'STRING'},
+        'genres': {
+          'type': 'ARRAY',
+          'items': {'type': 'STRING'},
+        },
+        'excludeGenres': {
+          'type': 'ARRAY',
+          'items': {'type': 'STRING'},
+        },
+        'words': {
+          'type': 'ARRAY',
+          'items': {'type': 'STRING'},
+        },
+        'yearFrom': {'type': 'INTEGER', 'nullable': true},
+        'yearTo': {'type': 'INTEGER', 'nullable': true},
+        'maxAge': {'type': 'INTEGER', 'nullable': true},
+        'maxViolence': {'type': 'INTEGER', 'nullable': true},
+        'maxSex': {'type': 'INTEGER', 'nullable': true},
+        'maxLanguage': {'type': 'INTEGER', 'nullable': true},
+        'maxFear': {'type': 'INTEGER', 'nullable': true},
+        'size': {'type': 'INTEGER', 'nullable': true},
+      },
+      'required': ['title'],
+    },
+  );
+
+  /// Picks and orders [size] titles for [request] from [candidates]
+  /// (compact catalogue rows with an `id`), each with a short reason.
+  Future<Map<String, dynamic>?> pickListItems(
+    String request,
+    List<Map<String, dynamic>> candidates, {
+    int size = 20,
+    String targetLanguage = 'tr',
+  }) => _jsonTurn(
+    maxOutputTokens: 8192,
+    timeout: const Duration(seconds: 150),
+    system: """
+You build a film/series list from a viewer's catalogue. CANDIDATES_JSON
+holds only titles the viewer can watch; pick ONLY from it, by "id".
+Choose the $size best matches for REQUEST, best first, respecting every
+limit in it (age, violence, fear, era, type). Prefer well-regarded and
+clearly fitting titles; when the request names an order (chronological,
+saga order) follow it. Fewer is fine when few fit — never pad with weak
+matches. For each pick give a reason: one short phrase in language
+"$targetLanguage" (max 70 chars) saying why it fits. Also return a short
+list title in "$targetLanguage". JSON only:
+{"title": "...", "items": [{"id": 12, "reason": "..."}]}
+""",
+    user:
+        'REQUEST: $request\nCANDIDATES_JSON: ${jsonEncode(candidates)}',
+    schema: const {
+      'type': 'OBJECT',
+      'properties': {
+        'title': {'type': 'STRING'},
+        'items': {
+          'type': 'ARRAY',
+          'items': {
+            'type': 'OBJECT',
+            'properties': {
+              'id': {'type': 'INTEGER'},
+              'reason': {'type': 'STRING'},
+            },
+            'required': ['id'],
+          },
+        },
+      },
+      'required': ['items'],
+    },
+  );
+
   /// AI knowledge for a batch of works (Faz 1 enrichment v2). Each item
   /// carries an opaque `id`; results echo it. Runs through the selected
   /// CLI when there is one (user-started job), else Gemini.

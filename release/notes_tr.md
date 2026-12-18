@@ -1,3 +1,4 @@
-- Android telefonda yapay zeka artık Atölye üzerinden Claude Code ya da Codex ile çalışabiliyor; Gemini anahtarı gerekmiyor. Ayarlar → Yapay zeka → "Atölye'ye bağla" ile bir kez izin verilir, sonra model seçilir. Arama, öneriler, özetler ve katalog bilgisi bu modeli kullanır.
-- Bu ayar yalnız telefonda Atölye kuruluysa görünür; Atölye kaldırılırsa seçim kendiliğinden kapanır. Android TV'de görünmez.
-- Atölye üzerinden çalışan bir istek iptal edilince Atölye'deki tur da durduruluyor.
+- Yeni: Akıllı listeler. İsteğinizi yazın ("çocuklarla izlenecek, korkutmayan animasyonlar", "90'ların gerilimleri"), yapay zeka kataloğunuzdan yaş sınırı ve içerik uyarılarını dikkate alarak bir liste kursun. Listeler ana sayfada görünür, eşleştirilmiş cihazlara (TV dahil) senkronla gider; yönetimi Ayarlar → Akıllı listeler'de.
+- Film ve dizi sayfalarında "… serisi · 3 / 8" rafı: kataloğunuzdaki aynı serinin yapımları izleme sırasıyla.
+- "Benzer yapımlar" rafı: tür, yönetmen, oyuncu, ruh hali ve konu benzerliğine göre; yapay zeka çağrısı gerektirmez, TV'de de çalışır. Sonuçlar veritabanında saklanır.
+- Yeni açılış ekranı: logo artık vektörel ve hareketli; dokunarak geçilebilir.

@@ -31,6 +31,7 @@ import 'package:lifeostv/presentation/state/auth_provider.dart';
 import 'package:lifeostv/presentation/state/navigation_state.dart';
 import 'package:lifeostv/presentation/state/settings_provider.dart';
 import 'package:lifeostv/presentation/widgets/ai/ai_similar_section.dart';
+import 'package:lifeostv/presentation/widgets/ai/work_rails.dart';
 import 'package:lifeostv/presentation/widgets/ai/plot_enriched_view.dart';
 import 'package:lifeostv/presentation/widgets/content/backdrop_trailer.dart';
 import 'package:lifeostv/presentation/widgets/content/vod_hero_metadata.dart';
@@ -2104,6 +2105,7 @@ class _MoviesScreenState extends ConsumerState<MoviesScreen> {
                                     // when the AI call doesn't yield usable
                                     // results.
                                     const SizedBox(height: 44),
+                                    WorkRails(current: ch, cardBuilder: _buildSimilarCard),
                                     AiSimilarSection(
                                       current: ch,
                                       onTap: (target) => _openDetail(target),
@@ -2393,6 +2395,7 @@ class _MoviesScreenState extends ConsumerState<MoviesScreen> {
         if (genre.toString().isNotEmpty)
           _buildCreditRow(l10n.genre, genre.toString()),
         const SizedBox(height: 30),
+        WorkRails(current: ch, cardBuilder: _buildSimilarCard),
         AiSimilarSection(
           current: ch,
           onTap: (target) => _openDetail(target),

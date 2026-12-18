@@ -14,6 +14,7 @@ import 'package:lifeostv/presentation/state/settings_provider.dart';
 import 'package:lifeostv/presentation/state/auth_provider.dart';
 import 'package:lifeostv/presentation/state/hero_billboard_provider.dart';
 import 'package:lifeostv/presentation/widgets/ai/dashboard_greeting.dart';
+import 'package:lifeostv/presentation/widgets/ai/ai_lists.dart';
 import 'package:lifeostv/presentation/widgets/ai/mood_selector.dart';
 import 'package:lifeostv/presentation/widgets/ai/personalized_picks_rail.dart';
 import 'package:lifeostv/presentation/widgets/ai/taste_wizard_sheet.dart';
@@ -587,6 +588,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   // mood-based rail right below the chips. Also
                   // hides itself when no Gemini key is configured.
                   if (!PlatformHelper.isTV) MoodSelector(onTap: _openDetail),
+
+                  // Smart lists: "create" (with a model) and the pinned
+                  // lists — on TV too, synced in from other devices.
+                  const AiListCreateButton(),
+                  AiListRails(
+                    onTap: _openDetail,
+                    onLeftEdge: _focusMainSidebar,
+                  ),
 
                   // "Şu an canlıda" — EPG-driven rail of live
                   // channels currently broadcasting. Hides itself

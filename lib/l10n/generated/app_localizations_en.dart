@@ -1835,4 +1835,84 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get worksStop => 'Stop';
+
+  @override
+  String workFranchiseTitle(String name) {
+    return '$name';
+  }
+
+  @override
+  String workFranchisePosition(String name, int position, int total) {
+    return '$name · $position / $total';
+  }
+
+  @override
+  String get workFranchiseSubtitle => 'In your catalogue, in watch order';
+
+  @override
+  String get workSimilarTitle => 'Similar titles';
+
+  @override
+  String get workSimilarSubtitle =>
+      'By genre, director, cast, mood and subject';
+
+  @override
+  String get aiListsTitle => 'Smart lists';
+
+  @override
+  String get aiListsDescription =>
+      'Describe what you want and the AI builds a list from your catalogue. Lists show on the home screen and sync to paired devices, TV included.';
+
+  @override
+  String get aiListsNew => 'New';
+
+  @override
+  String get aiListsCreate => 'Create a smart list';
+
+  @override
+  String get aiListsCreateHint =>
+      'E.g. \"animated films for kids that aren\'t scary\". Age ratings and content warnings come from the catalogue knowledge.';
+
+  @override
+  String get aiListsBuild => 'Create';
+
+  @override
+  String get aiListsBuilding =>
+      'Searching the catalogue, the model is choosing…';
+
+  @override
+  String get aiListsCreated => 'The list was added to the home screen.';
+
+  @override
+  String get aiListsNoCandidates =>
+      'Not enough titles match this request. Catalogue knowledge may be thin: run Settings → Catalogue knowledge.';
+
+  @override
+  String aiListsFailed(String reason) {
+    return 'Couldn\'t create the list: $reason';
+  }
+
+  @override
+  String get aiListsMenu => 'List options';
+
+  @override
+  String get aiListsHide => 'Remove from home';
+
+  @override
+  String get aiListsDelete => 'Delete list';
+
+  @override
+  String get aiListsPresetFamily => 'Family films to watch with kids';
+
+  @override
+  String get aiListsPresetNoScare => 'Light comedies, nothing scary';
+
+  @override
+  String get aiListsPresetSaga => 'Film series in my catalogue, in watch order';
+
+  @override
+  String get aiListsPreset90s => 'Best thrillers of the 90s';
+
+  @override
+  String get aiListsPresetMindBending => 'Mind-bending science fiction';
 }

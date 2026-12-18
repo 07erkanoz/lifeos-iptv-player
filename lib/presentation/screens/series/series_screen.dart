@@ -35,6 +35,7 @@ import 'package:lifeostv/presentation/widgets/ai/cast_deep_dive_sheet.dart';
 import 'package:lifeostv/presentation/state/auth_provider.dart';
 import 'package:lifeostv/presentation/state/settings_provider.dart';
 import 'package:lifeostv/presentation/widgets/ai/ai_similar_section.dart';
+import 'package:lifeostv/presentation/widgets/ai/work_rails.dart';
 import 'package:lifeostv/presentation/widgets/ai/plot_enriched_view.dart';
 import 'package:lifeostv/presentation/widgets/ai/series_recap_inline.dart';
 import 'package:lifeostv/presentation/widgets/content/backdrop_trailer.dart';
@@ -2498,6 +2499,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SizedBox(height: 36),
+                      WorkRails(current: ch, cardBuilder: _buildSimilarCard),
                       AiSimilarSection(
                         current: ch,
                         onTap: (target) => _openDetail(target),

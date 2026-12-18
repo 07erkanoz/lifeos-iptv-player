@@ -20,6 +20,7 @@ import 'package:lifeostv/core/platform_helper.dart';
 import 'package:lifeostv/data/datasources/local/database.dart';
 import 'package:lifeostv/data/repositories/content_repository.dart'
     show WorkMirror, mirrorWorks, nextWorkChangeStamp;
+import 'package:lifeostv/data/repositories/ai_list_repository.dart';
 import 'package:lifeostv/data/repositories/settings_repository.dart';
 import 'package:lifeostv/data/services/work_enrichment_runner.dart'
     show workMirrorOf;
@@ -1463,6 +1464,8 @@ class LanSyncService {
           : workCursorOf(works.last),
       'worksMore': works.length >= workSyncPageSize,
       'worksWant': ?worksWant,
+      // Smart lists (few, small): sent whole, newest edit wins per list.
+      'aiLists': await AiListRepository(_db).exportAll(),
       // Delete tombstones so a removal propagates instead of the peer
       // re-adding the favourite on the next additive merge.
       'tombstones': [
@@ -1526,6 +1529,9 @@ class LanSyncService {
     // Work knowledge describes films, not a provider's rows: it is merged
     // whatever accounts the two devices use.
     if (snap['works'] is List) await mergeWorks(snap['works'] as List);
+    if (snap['aiLists'] is List) {
+      await AiListRepository(_db).merge(snap['aiLists'] as List);
+    }
     final identity = await _contentAccountKey();
     if (identity == null || snap['contentAccountKey'] != identity) return;
     final account = await (_db.select(

@@ -3487,6 +3487,144 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Durdur'**
   String get worksStop;
+
+  /// No description provided for @workFranchiseTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name} serisi'**
+  String workFranchiseTitle(String name);
+
+  /// No description provided for @workFranchisePosition.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name} serisi · {position} / {total}'**
+  String workFranchisePosition(String name, int position, int total);
+
+  /// No description provided for @workFranchiseSubtitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kataloğunuzdakiler, izleme sırasıyla'**
+  String get workFranchiseSubtitle;
+
+  /// No description provided for @workSimilarTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Benzer yapımlar'**
+  String get workSimilarTitle;
+
+  /// No description provided for @workSimilarSubtitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tür, yönetmen, oyuncu, ruh hali ve konu benzerliğine göre'**
+  String get workSimilarSubtitle;
+
+  /// No description provided for @aiListsTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Akıllı listeler'**
+  String get aiListsTitle;
+
+  /// No description provided for @aiListsDescription.
+  ///
+  /// In tr, this message translates to:
+  /// **'İsteğinizi yazın, yapay zeka kataloğunuzdan bir liste kursun. Listeler ana sayfada görünür ve eşleştirilmiş cihazlara (TV dahil) senkronla gider.'**
+  String get aiListsDescription;
+
+  /// No description provided for @aiListsNew.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeni'**
+  String get aiListsNew;
+
+  /// No description provided for @aiListsCreate.
+  ///
+  /// In tr, this message translates to:
+  /// **'Akıllı liste oluştur'**
+  String get aiListsCreate;
+
+  /// No description provided for @aiListsCreateHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Örn. \"çocuklarla izlenecek, korkutmayan animasyonlar\". Yaş sınırı ve içerik uyarıları katalog bilgisinden okunur.'**
+  String get aiListsCreateHint;
+
+  /// No description provided for @aiListsBuild.
+  ///
+  /// In tr, this message translates to:
+  /// **'Oluştur'**
+  String get aiListsBuild;
+
+  /// No description provided for @aiListsBuilding.
+  ///
+  /// In tr, this message translates to:
+  /// **'Katalog taranıyor, model seçiyor…'**
+  String get aiListsBuilding;
+
+  /// No description provided for @aiListsCreated.
+  ///
+  /// In tr, this message translates to:
+  /// **'Liste ana sayfaya eklendi.'**
+  String get aiListsCreated;
+
+  /// No description provided for @aiListsNoCandidates.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu isteğe uyan yeterli yapım bulunamadı. Katalog bilgisi az olabilir: Ayarlar → Katalog bilgisi\'ni çalıştırın.'**
+  String get aiListsNoCandidates;
+
+  /// No description provided for @aiListsFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Liste oluşturulamadı: {reason}'**
+  String aiListsFailed(String reason);
+
+  /// No description provided for @aiListsMenu.
+  ///
+  /// In tr, this message translates to:
+  /// **'Liste seçenekleri'**
+  String get aiListsMenu;
+
+  /// No description provided for @aiListsHide.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ana sayfadan kaldır'**
+  String get aiListsHide;
+
+  /// No description provided for @aiListsDelete.
+  ///
+  /// In tr, this message translates to:
+  /// **'Listeyi sil'**
+  String get aiListsDelete;
+
+  /// No description provided for @aiListsPresetFamily.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çocuklarla izlenecek aile filmleri'**
+  String get aiListsPresetFamily;
+
+  /// No description provided for @aiListsPresetNoScare.
+  ///
+  /// In tr, this message translates to:
+  /// **'Korkutmayan, hafif komediler'**
+  String get aiListsPresetNoScare;
+
+  /// No description provided for @aiListsPresetSaga.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kataloğumdaki film serileri, izleme sırasıyla'**
+  String get aiListsPresetSaga;
+
+  /// No description provided for @aiListsPreset90s.
+  ///
+  /// In tr, this message translates to:
+  /// **'90\'ların en iyi gerilim filmleri'**
+  String get aiListsPreset90s;
+
+  /// No description provided for @aiListsPresetMindBending.
+  ///
+  /// In tr, this message translates to:
+  /// **'Akıl karıştıran bilim kurgular'**
+  String get aiListsPresetMindBending;
 }
 
 class _AppLocalizationsDelegate

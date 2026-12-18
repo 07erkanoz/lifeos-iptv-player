@@ -1837,4 +1837,84 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get worksStop => 'Durdur';
+
+  @override
+  String workFranchiseTitle(String name) {
+    return '$name serisi';
+  }
+
+  @override
+  String workFranchisePosition(String name, int position, int total) {
+    return '$name serisi · $position / $total';
+  }
+
+  @override
+  String get workFranchiseSubtitle => 'Kataloğunuzdakiler, izleme sırasıyla';
+
+  @override
+  String get workSimilarTitle => 'Benzer yapımlar';
+
+  @override
+  String get workSimilarSubtitle =>
+      'Tür, yönetmen, oyuncu, ruh hali ve konu benzerliğine göre';
+
+  @override
+  String get aiListsTitle => 'Akıllı listeler';
+
+  @override
+  String get aiListsDescription =>
+      'İsteğinizi yazın, yapay zeka kataloğunuzdan bir liste kursun. Listeler ana sayfada görünür ve eşleştirilmiş cihazlara (TV dahil) senkronla gider.';
+
+  @override
+  String get aiListsNew => 'Yeni';
+
+  @override
+  String get aiListsCreate => 'Akıllı liste oluştur';
+
+  @override
+  String get aiListsCreateHint =>
+      'Örn. \"çocuklarla izlenecek, korkutmayan animasyonlar\". Yaş sınırı ve içerik uyarıları katalog bilgisinden okunur.';
+
+  @override
+  String get aiListsBuild => 'Oluştur';
+
+  @override
+  String get aiListsBuilding => 'Katalog taranıyor, model seçiyor…';
+
+  @override
+  String get aiListsCreated => 'Liste ana sayfaya eklendi.';
+
+  @override
+  String get aiListsNoCandidates =>
+      'Bu isteğe uyan yeterli yapım bulunamadı. Katalog bilgisi az olabilir: Ayarlar → Katalog bilgisi\'ni çalıştırın.';
+
+  @override
+  String aiListsFailed(String reason) {
+    return 'Liste oluşturulamadı: $reason';
+  }
+
+  @override
+  String get aiListsMenu => 'Liste seçenekleri';
+
+  @override
+  String get aiListsHide => 'Ana sayfadan kaldır';
+
+  @override
+  String get aiListsDelete => 'Listeyi sil';
+
+  @override
+  String get aiListsPresetFamily => 'Çocuklarla izlenecek aile filmleri';
+
+  @override
+  String get aiListsPresetNoScare => 'Korkutmayan, hafif komediler';
+
+  @override
+  String get aiListsPresetSaga =>
+      'Kataloğumdaki film serileri, izleme sırasıyla';
+
+  @override
+  String get aiListsPreset90s => '90\'ların en iyi gerilim filmleri';
+
+  @override
+  String get aiListsPresetMindBending => 'Akıl karıştıran bilim kurgular';
 }

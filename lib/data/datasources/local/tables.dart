@@ -599,3 +599,57 @@ class M3uIdentities extends Table with AccountScopedTable {
     {sourceKey, type, accountId},
   ];
 }
+
+/// Locally computed "similar works" from AI work knowledge (Faz 3), kept
+/// so a detail page doesn't rescore the catalogue each time. A cache:
+/// derivable, never synced; [sourceStamp] is the anchor's `updatedAt`
+/// (seconds) so a changed answer invalidates it.
+class WorkSimilar extends Table {
+  TextColumn get workKey => text()();
+  TextColumn get similarKey => text()();
+  RealColumn get score => real()();
+  IntColumn get rank => integer()();
+
+  /// Why they match: comma-separated axes ("franchise,director,genre").
+  TextColumn get basis => text().nullable()();
+  IntColumn get sourceStamp => integer()();
+  IntColumn get computedAt => integer()();
+
+  @override
+  Set<Column> get primaryKey => {workKey, similarKey};
+}
+
+/// A list the AI built from the catalogue on request ("90'lar gerilim",
+/// "çocuklarla izlenecek komediler"). Global like work knowledge: items
+/// are work keys, so a list made on the phone shows on the TV whatever
+/// account it uses. Synced whole, newest edit wins, deletes are kept as
+/// tombstones ([deleted]) so they propagate instead of coming back.
+class AiLists extends Table {
+  TextColumn get id => text()();
+  TextColumn get title => text()();
+  TextColumn get prompt => text()();
+
+  /// 'movie' | 'series' | 'mixed'.
+  TextColumn get kind => text().withDefault(const Constant('mixed'))();
+  BoolColumn get pinned => boolean().withDefault(const Constant(true))();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+  TextColumn get model => text().nullable()();
+  TextColumn get deviceId => text().nullable()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class AiListItems extends Table {
+  TextColumn get listId => text()();
+  TextColumn get workKey => text()();
+  IntColumn get position => integer()();
+
+  /// One short line on why it is in the list, in the app language.
+  TextColumn get reason => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {listId, workKey};
+}
