@@ -15,11 +15,15 @@ class GenreDropdown extends StatelessWidget {
 
   final ValueChanged<String?> onChanged;
 
+  /// Display text for a value in [genres] (e.g. a canonical id → "Korku").
+  final String Function(String genre)? labelOf;
+
   const GenreDropdown({
     super.key,
     required this.value,
     required this.genres,
     required this.onChanged,
+    this.labelOf,
   });
 
   @override
@@ -77,7 +81,10 @@ class GenreDropdown extends StatelessWidget {
                   child: Text(l10n.all),
                 ),
                 ...genres.map(
-                  (g) => DropdownMenuItem<String?>(value: g, child: Text(g)),
+                  (g) => DropdownMenuItem<String?>(
+                    value: g,
+                    child: Text(labelOf?.call(g) ?? g),
+                  ),
                 ),
               ],
               onChanged: onChanged,

@@ -79,6 +79,11 @@ class AppSettings {
   // keeps the Gemini key path. [aiCliModel] empty = the CLI's default.
   final String aiCliProvider;
   final String? aiCliModel;
+
+  // Languages kept in the "All movies/series" lists and home rails, as
+  // ISO codes. Untagged titles always show; titles tagged "[DE]", "[FR]"…
+  // only when their code is here. null = the app language only.
+  final List<String>? contentLanguages;
   final String subtitlePreferredLanguage; // ISO 639-1 code (e.g., 'tr', 'en')
 
   // Subtitle appearance
@@ -174,6 +179,7 @@ class AppSettings {
     this.geminiApiKey,
     this.aiCliProvider = 'none',
     this.aiCliModel,
+    this.contentLanguages,
     this.subtitlePreferredLanguage = 'tr',
     this.subtitleFontSize = 55,
     this.subtitleColor = '#FFFFFF',
@@ -214,6 +220,7 @@ class AppSettings {
     bool clearGeminiApiKey = false,
     String? aiCliProvider,
     String? aiCliModel,
+    List<String>? contentLanguages,
     String? subtitlePreferredLanguage,
     int? subtitleFontSize,
     String? subtitleColor,
@@ -258,6 +265,7 @@ class AppSettings {
           : (geminiApiKey ?? this.geminiApiKey),
       aiCliProvider: aiCliProvider ?? this.aiCliProvider,
       aiCliModel: aiCliModel ?? this.aiCliModel,
+      contentLanguages: contentLanguages ?? this.contentLanguages,
       subtitlePreferredLanguage: subtitlePreferredLanguage ?? this.subtitlePreferredLanguage,
       subtitleFontSize: subtitleFontSize ?? this.subtitleFontSize,
       subtitleColor: subtitleColor ?? this.subtitleColor,

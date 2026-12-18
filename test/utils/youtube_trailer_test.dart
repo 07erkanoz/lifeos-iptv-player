@@ -33,25 +33,25 @@ void main() {
   group('youtubeSearchTrailerUrl', () {
     test('appends "trailer" and URL-encodes the query', () {
       final url = youtubeSearchTrailerUrl('The Matrix');
-      expect(url, 'https://www.youtube.com/results?search_query=The+Matrix+trailer');
+      expect(url, 'https://www.youtube.com/results?search_query=The+Matrix+official+trailer');
     });
 
     test('includes year when present', () {
       final url = youtubeSearchTrailerUrl('Dune', year: '2021');
-      expect(url, contains('Dune+2021+trailer'));
+      expect(url, contains('Dune+2021+official+trailer'));
     });
 
     test('omits year segment when null/empty', () {
       expect(youtubeSearchTrailerUrl('Inception', year: null),
-          'https://www.youtube.com/results?search_query=Inception+trailer');
+          'https://www.youtube.com/results?search_query=Inception+official+trailer');
       expect(youtubeSearchTrailerUrl('Inception', year: ''),
-          'https://www.youtube.com/results?search_query=Inception+trailer');
+          'https://www.youtube.com/results?search_query=Inception+official+trailer');
     });
 
     test('encodes Turkish characters and spaces', () {
       final url = youtubeSearchTrailerUrl('Çağrı');
       // URI.encodeQueryComponent encodes 'Ç' (%C3%87) and 'ı' (%C4%B1)
-      expect(url, contains('%C3%87a%C4%9Fr%C4%B1+trailer'));
+      expect(url, contains('%C3%87a%C4%9Fr%C4%B1+official+trailer'));
     });
   });
 
@@ -84,7 +84,7 @@ void main() {
           trailer: sentinel,
         );
         final url = trailerUrlForChannel(ch);
-        expect(url, contains('search_query=Foo+2024+trailer'),
+        expect(url, contains('search_query=Foo+2024+official+trailer'),
             reason: 'sentinel "$sentinel" should fall through');
       }
     });
@@ -92,14 +92,14 @@ void main() {
     test('falls back to search when trailer field is null', () {
       final ch = _ch(name: 'Foo', type: 'movie', year: '2024', trailer: null);
       expect(trailerUrlForChannel(ch),
-          contains('search_query=Foo+2024+trailer'));
+          contains('search_query=Foo+2024+official+trailer'));
     });
 
     test('non-11-char non-URL strings (rare malformed values) fall back to search', () {
       // 8-char garbage that isn't a valid video id and isn't an http URL.
       final ch = _ch(name: 'Bar', type: 'series', trailer: 'abcd1234');
       expect(trailerUrlForChannel(ch),
-          contains('search_query=Bar+trailer'));
+          contains('search_query=Bar+series+official+trailer'));
     });
   });
 }

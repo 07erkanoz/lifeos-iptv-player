@@ -1,6 +1,7 @@
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:lifeostv/data/datasources/local/database.dart';
+import 'package:lifeostv/utils/trailer_matching.dart';
 
 /// Build a "search YouTube" URL for a VOD when no canonical trailer URL is
 /// known. Lets every movie/series have a working "Watch Trailer" affordance
@@ -9,9 +10,10 @@ import 'package:lifeostv/data/datasources/local/database.dart';
 ///
 /// Adds the year (when present) and the literal token "trailer" to the
 /// query, which dramatically improves first-result accuracy on YouTube.
-String youtubeSearchTrailerUrl(String name, {String? year}) {
-  final yearPart = (year != null && year.isNotEmpty) ? ' $year' : '';
-  final query = Uri.encodeQueryComponent('$name$yearPart trailer');
+String youtubeSearchTrailerUrl(String name, {String? year, String? type}) {
+  final query = Uri.encodeQueryComponent(
+    trailerSearchQuery(name, year: year, type: type),
+  );
   return 'https://www.youtube.com/results?search_query=$query';
 }
 
@@ -39,7 +41,11 @@ String? trailerUrlForChannel(Channel channel) {
     }
   }
 
-  return youtubeSearchTrailerUrl(channel.name, year: channel.year);
+  return youtubeSearchTrailerUrl(
+    channel.name,
+    year: channel.year,
+    type: channel.type,
+  );
 }
 
 /// Convenience: open the trailer for a [Channel] in the system browser.

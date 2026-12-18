@@ -1715,4 +1715,53 @@ class AppLocalizationsEn extends AppLocalizations {
   String aiCliTestFailed(String reason) {
     return 'The CLI didn\'t answer: $reason';
   }
+
+  @override
+  String get contentLanguagesTitle => 'Content languages';
+
+  @override
+  String get contentLanguagesDesc =>
+      '\"All movies\", \"All series\" and the home rails show untagged titles plus titles in the chosen languages ([DE], [FR], [TR SUB]…). Opening a category still shows everything in it.';
+
+  @override
+  String get updateTitle => 'Updates';
+
+  @override
+  String get updateCheck => 'Check';
+
+  @override
+  String get updateChecking => 'Checking…';
+
+  @override
+  String get updateUpToDate => 'You\'re on the latest version.';
+
+  @override
+  String updateAvailable(String version) {
+    return 'New version available: $version';
+  }
+
+  @override
+  String get updateInstall => 'Download and install';
+
+  @override
+  String get updateOpenPage => 'Open page';
+
+  @override
+  String get updateCheckFailed =>
+      'Couldn\'t get update information. Check the internet connection.';
+
+  @override
+  String get updateDownloadFailed =>
+      'The download failed or couldn\'t be verified. Try again.';
+
+  @override
+  String get updateInstallFailed => 'Couldn\'t start the installer.';
+
+  @override
+  String get updateNeedsPermission =>
+      'Allow this app to install apps, then press \"Download and install\" again.';
+
+  @override
+  String get updateLinuxStore =>
+      'On Linux, LifeOS Mağaza or the package manager installs the update.';
 }

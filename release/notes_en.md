@@ -1,3 +1,4 @@
-- Trailers open again. On Android they play in the app through YouTube's own player; YouTube had blocked the old method, so trailers failed to open.
-- On the desktop, trailers and backdrop previews play through mpv when yt-dlp is installed (it comes with mpv on Linux). Without yt-dlp the trailer opens in the browser.
-- Desktop AI no longer needs a Gemini key: Settings → AI can use Claude Code, Codex or Antigravity (agy) signed in on this computer. Searches, categories, recommendations and summaries come from that model. "Test" checks the connection.
+- Trailers open the right film or series: the name is cleaned of "[DE]", "(2021)", "4K" and the like before searching, results are scored, and videos that don't name the title, reviews and reactions are skipped. "Local title - Original title" names search with the original title.
+- The genre filter works: genres are also read from category names ("ACTION & ADVENTURE", "HORROR [DE]") and the same genre in different languages is merged (Dram / Drama / Drame). In "All movies" the filter covers the whole catalogue.
+- "All movies", "All series" and the home screen show only content in the chosen languages; titles tagged [DE], [FR] and so on stay in their categories. More languages can be added in Settings → Categories → Content languages.
+- Update check in Settings → About: on Android and Windows a new version is downloaded, verified and installed. At start-up the app says when a new version is out.

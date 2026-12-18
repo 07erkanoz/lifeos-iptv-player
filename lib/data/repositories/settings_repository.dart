@@ -30,6 +30,7 @@ class SettingsRepository {
   static const _keyGeminiApiKey = 'gemini_api_key';
   static const _keyAiCliProvider = 'ai_cli_provider';
   static const _keyAiCliModel = 'ai_cli_model';
+  static const _keyContentLanguages = 'content_languages';
   static const _keySubtitleLang = 'subtitle_preferred_lang';
   static const _keySubtitleFontSize = 'subtitle_font_size';
   static const _keySubtitleColor = 'subtitle_color';
@@ -75,6 +76,7 @@ class SettingsRepository {
       geminiApiKey: _prefs.getString(_keyGeminiApiKey),
       aiCliProvider: _prefs.getString(_keyAiCliProvider) ?? 'none',
       aiCliModel: _prefs.getString(_keyAiCliModel),
+      contentLanguages: _prefs.getStringList(_keyContentLanguages),
       subtitlePreferredLanguage: _prefs.getString(_keySubtitleLang) ?? 'tr',
       subtitleFontSize: _prefs.getInt(_keySubtitleFontSize) ?? 55,
       subtitleColor: _prefs.getString(_keySubtitleColor) ?? '#FFFFFF',
@@ -132,6 +134,12 @@ class SettingsRepository {
       await _prefs.remove(_keyGeminiApiKey);
     }
     await _prefs.setString(_keyAiCliProvider, settings.aiCliProvider);
+    final langs = settings.contentLanguages;
+    if (langs != null) {
+      await _prefs.setStringList(_keyContentLanguages, langs);
+    } else {
+      await _prefs.remove(_keyContentLanguages);
+    }
     final cliModel = settings.aiCliModel?.trim();
     if (cliModel != null && cliModel.isNotEmpty) {
       await _prefs.setString(_keyAiCliModel, cliModel);

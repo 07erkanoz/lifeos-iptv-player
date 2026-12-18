@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart'
     show Provider, StreamProvider;
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
+import 'package:lifeostv/utils/content_language.dart';
+import 'package:lifeostv/utils/genre_catalog.dart';
+import 'package:sqlite3/common.dart' show CommonDatabase, AllowedArgumentCount;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'tables.dart';
@@ -585,7 +588,40 @@ class AppDatabase extends _$AppDatabase with AccountQueries {
 }
 
 QueryExecutor _openConnection() {
-  return driftDatabase(name: 'lifeostv');
+  return driftDatabase(
+    name: 'lifeostv',
+    native: const DriftNativeOptions(setup: registerAppSqlFunctions),
+  );
+}
+
+/// SQL helpers the content queries use. Top-level so drift can send it to
+/// its background database isolate.
+void registerAppSqlFunctions(CommonDatabase db) {
+  db.createFunction(
+    functionName: sqlGenreFunction,
+    argumentCount: const AllowedArgumentCount(2),
+    deterministic: true,
+    directOnly: false,
+    function: (args) {
+      final text = args[0];
+      final id = args[1];
+      if (text is! String || id is! String) return 0;
+      return textHasGenre(text, id) ? 1 : 0;
+    },
+  );
+  db.createFunction(
+    functionName: sqlLanguageFunction,
+    argumentCount: const AllowedArgumentCount(2),
+    deterministic: true,
+    directOnly: false,
+    function: (args) {
+      final title = args[0];
+      final category = args[1];
+      if (title is! String) return '';
+      return contentLanguageOf(title, category is String ? category : null) ??
+          '';
+    },
+  );
 }
 
 /// Shared registry/backup connection. Normal content consumers use the

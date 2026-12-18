@@ -1,3 +1,4 @@
+import 'package:lifeostv/presentation/state/content_language_provider.dart';
 import 'package:lifeostv/data/services/media_request.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -911,7 +912,13 @@ final recentChannelsProvider = StreamProvider.family<List<Channel>, String>((
   ref,
   type,
 ) {
-  return ref.watch(contentRepositoryProvider).watchRecentChannels(type);
+  return ref
+      .watch(contentRepositoryProvider)
+      .watchRecentChannels(
+        type,
+        // Home rails follow the same language choice as "All movies".
+        languages: type == 'live' ? null : ref.watch(contentLanguagesProvider),
+      );
 });
 
 /// Continue watching: movies + series with unfinished progress, newest

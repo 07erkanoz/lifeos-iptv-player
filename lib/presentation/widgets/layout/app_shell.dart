@@ -8,6 +8,7 @@ import 'package:lifeostv/core/tv_focus/tv_focus_provider.dart';
 import 'package:lifeostv/presentation/widgets/layout/app_shell_back_resolver.dart';
 import 'package:lifeostv/presentation/widgets/layout/desktop_title_bar.dart';
 import 'package:lifeostv/presentation/widgets/layout/sidebar.dart';
+import 'package:lifeostv/presentation/widgets/update/app_update_panel.dart';
 import 'package:lifeostv/utils/platform_utils.dart';
 
 class AppShell extends ConsumerStatefulWidget {
@@ -22,6 +23,20 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell> {
   final GlobalKey<AppSidebarState> _sidebarKey = GlobalKey<AppSidebarState>();
   DateTime? _lastBackPress;
+
+  // One quiet update check per launch, after start-up work settles.
+  static bool _updateChecked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_updateChecked) {
+      _updateChecked = true;
+      Future<void>.delayed(const Duration(seconds: 20), () {
+        if (mounted) checkForUpdateOnStart(context, ref);
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

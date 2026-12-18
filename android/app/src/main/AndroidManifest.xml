@@ -38,6 +38,9 @@
     <!-- Local reminder notifications (agent setReminder tool). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- In-app update: hand the downloaded APK to the system installer. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Keep the screen awake during video playback (TV + mobile). The
          wakelock_plus plugin merges this in too, but declaring it here is
          explicit and survives any plugin/merge change. -->
@@ -107,6 +110,17 @@
              under-maintained since Impeller became default. Keep Impeller
              ON; stability is handled via the memory fix (skip media_kit init
              on TV) instead. Revisit only with device logs. -->
+        <!-- Shares the downloaded update APK (cache/lifeostv-update) with
+             the package installer. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.update_provider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_paths" />
+        </provider>
     </application>
     <!-- Required for text processing -->
     <queries>

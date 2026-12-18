@@ -160,6 +160,7 @@ class _ExpandedTrailerDialogState extends State<_ExpandedTrailerDialog> {
               directRef: widget.directTrailerRef,
               title: widget.searchTitle,
               year: widget.searchYear,
+              type: widget.channelType,
             )
             .timeout(const Duration(seconds: 10), onTimeout: () => null);
         if (!mounted || request != _request) return;
@@ -185,6 +186,7 @@ class _ExpandedTrailerDialogState extends State<_ExpandedTrailerDialog> {
             .extractStreamUrlForQuery(
               widget.searchTitle,
               year: widget.searchYear,
+              type: widget.channelType,
               requireAudio: true,
             )
             .timeout(const Duration(seconds: 12), onTimeout: () => null);
@@ -296,7 +298,11 @@ class _ExpandedTrailerDialogState extends State<_ExpandedTrailerDialog> {
     final direct = widget.directTrailerRef?.trim();
     final url = direct != null && Uri.tryParse(direct)?.hasScheme == true
         ? direct
-        : youtubeSearchTrailerUrl(widget.searchTitle, year: widget.searchYear);
+        : youtubeSearchTrailerUrl(
+            widget.searchTitle,
+            year: widget.searchYear,
+            type: widget.channelType,
+          );
     await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
   }
 

@@ -662,5 +662,20 @@
   "aiCliTestOk": "Yanıt {seconds} sn'de geldi",
   "@aiCliTestOk": { "placeholders": { "seconds": { "type": "String" } } },
   "aiCliTestFailed": "CLI yanıt vermedi: {reason}",
-  "@aiCliTestFailed": { "placeholders": { "reason": { "type": "String" } } }
+  "@aiCliTestFailed": { "placeholders": { "reason": { "type": "String" } } },
+  "contentLanguagesTitle": "İçerik dilleri",
+  "contentLanguagesDesc": "\"Tüm Filmler\", \"Tüm Diziler\" ve ana sayfa listelerinde yalnızca etiketsiz içerik ile seçili dillerdeki ([DE], [FR], [TR SUB]…) içerik görünür. Bir kategoriyi açınca içindeki her şey görünür.",
+  "updateTitle": "Güncellemeler",
+  "updateCheck": "Denetle",
+  "updateChecking": "Denetleniyor…",
+  "updateUpToDate": "En son sürümü kullanıyorsunuz.",
+  "updateAvailable": "Yeni sürüm var: {version}",
+  "@updateAvailable": { "placeholders": { "version": { "type": "String" } } },
+  "updateInstall": "İndir ve kur",
+  "updateOpenPage": "Sayfayı aç",
+  "updateCheckFailed": "Güncelleme bilgisi alınamadı. İnternet bağlantısını kontrol edin.",
+  "updateDownloadFailed": "İndirme başarısız ya da dosya doğrulanamadı. Yeniden deneyin.",
+  "updateInstallFailed": "Kurulum başlatılamadı.",
+  "updateNeedsPermission": "Bu uygulamanın kurulum yapmasına izin verin, sonra yeniden \"İndir ve kur\"a basın.",
+  "updateLinuxStore": "Linux'ta güncellemeyi LifeOS Mağaza ya da paket yöneticisi kurar."
 }

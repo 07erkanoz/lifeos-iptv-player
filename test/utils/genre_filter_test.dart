@@ -1,14 +1,22 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:lifeostv/data/datasources/local/database.dart';
+import 'package:lifeostv/utils/content_language.dart';
+import 'package:lifeostv/utils/genre_catalog.dart';
 import 'package:lifeostv/utils/genre_filter.dart';
 
-Channel _ch({required int id, required String name, String? genre}) {
-  return Channel(accountId: 0,
+Channel _ch({
+  required int id,
+  required String name,
+  String? genre,
+  String category = 'cat',
+}) {
+  return Channel(
+    accountId: 0,
     streamId: id,
     name: name,
     type: 'movie',
-    categoryId: 'cat',
+    categoryId: category,
     streamIcon: null,
     rating: null,
     year: null,
@@ -25,101 +33,86 @@ Channel _ch({required int id, required String name, String? genre}) {
 }
 
 void main() {
-  final movies = [
-    _ch(id: 1, name: 'Mad Max', genre: 'Action, Sci-Fi'),
-    _ch(id: 2, name: 'Drive', genre: 'Crime / Drama'),
-    _ch(id: 3, name: 'Inception', genre: 'Sci-Fi | Thriller'),
-    _ch(id: 4, name: 'NoGenre', genre: null),
-    _ch(id: 5, name: 'EmptyGenre', genre: ''),
-    _ch(id: 6, name: 'OnlyAction', genre: 'Action'),
-  ];
-
-  group('extractGenres', () {
-    test('returns the union of all genres, alphabetically', () {
-      expect(extractGenres(movies),
-          ['Action', 'Crime', 'Drama', 'Sci-Fi', 'Thriller']);
+  group('genreIdsIn', () {
+    test('maps provider genres in any language to one id', () {
+      for (final g in ['Dram', 'Drama', 'Drame']) {
+        expect(genreIdsIn(g), {'drama'}, reason: g);
+      }
+      expect(genreIdsIn('Komödie, Liebesfilm'), {'comedy', 'romance'});
+      expect(genreIdsIn('Science-Fiction, Mystère, Thriller'),
+          {'scifi', 'mystery', 'thriller'});
     });
 
-    test('handles comma, slash AND pipe separators uniformly', () {
-      final input = [
-        _ch(id: 1, name: 'A', genre: 'Action,Drama'),
-        _ch(id: 2, name: 'B', genre: 'Action / Comedy'),
-        _ch(id: 3, name: 'C', genre: 'Drama|Crime'),
-      ];
-      expect(extractGenres(input), ['Action', 'Comedy', 'Crime', 'Drama']);
+    test('reads category names', () {
+      expect(genreIdsIn('AKSiYON & MACERA & GiZEM'),
+          {'action', 'adventure', 'mystery'});
+      expect(genreIdsIn('KORKU & PSİKOLOJİK'), {'horror', 'thriller'});
+      expect(genreIdsIn('HORROR [DE]'), {'horror'});
+      expect(genreIdsIn('BiLiM KURGU & FANTASTiK'), {'scifi', 'fantasy'});
+      expect(genreIdsIn('KRIEGSFILM [DE]'), {'war'});
+      expect(genreIdsIn('4K BLURAY'), isEmpty);
+      expect(genreIdsIn('IMDb Top 250'), isEmpty);
     });
 
-    test('skips null / empty / whitespace-only genre strings', () {
-      final input = [
-        _ch(id: 1, name: 'A', genre: null),
-        _ch(id: 2, name: 'B', genre: ''),
-        _ch(id: 3, name: 'C', genre: '   '),
-        _ch(id: 4, name: 'D', genre: 'Action'),
-      ];
-      expect(extractGenres(input), ['Action']);
-    });
-
-    test('limit caps the result count', () {
-      final many = List<Channel>.generate(
-        100,
-        (i) => _ch(id: i, name: 'M$i', genre: 'G$i'),
-      );
-      expect(extractGenres(many, limit: 10), hasLength(10));
-    });
-
-    test('empty input → empty result', () {
-      expect(extractGenres(<Channel>[]), isEmpty);
+    test('short keys need a whole word', () {
+      expect(genreIdsIn('Warner Classics'), isEmpty);
+      expect(genreIdsIn('Star Wars'), isEmpty);
     });
   });
 
   group('filterByGenre', () {
-    test('null genre is the All-pass-through, returns a fresh list', () {
+    final names = {'horror': 'KORKU & PSiKOLOJiK', '4k': '4K'};
+    final movies = [
+      _ch(id: 1, name: 'A', category: 'horror'),
+      _ch(id: 2, name: 'B', category: '4k', genre: 'Horreur, Thriller'),
+      _ch(id: 3, name: 'C', category: '4k', genre: 'Komedi'),
+      _ch(id: 4, name: 'D', category: '4k'),
+    ];
+
+    test('null is All and returns a fresh list', () {
       final out = filterByGenre(movies, null);
-      expect(out, hasLength(movies.length));
+      expect(out, hasLength(4));
       expect(identical(out, movies), isFalse);
     });
 
-    test('empty string is also pass-through', () {
-      final out = filterByGenre(movies, '');
-      expect(out, hasLength(movies.length));
-    });
-
-    test('matches the requested genre token (comma-separated)', () {
-      final out = filterByGenre(movies, 'Action');
-      expect(out.map((c) => c.streamId).toList(), [1, 6]);
-    });
-
-    test('matches across slash separator', () {
-      final out = filterByGenre(movies, 'Crime');
-      expect(out.map((c) => c.streamId).toList(), [2]);
-    });
-
-    test('matches across pipe separator', () {
-      final out = filterByGenre(movies, 'Thriller');
-      expect(out.map((c) => c.streamId).toList(), [3]);
-    });
-
-    test('case-insensitive match', () {
+    test('category name or own genre field counts', () {
       expect(
-        filterByGenre(movies, 'action').map((c) => c.streamId).toList(),
-        [1, 6],
+        filterByGenre(movies, 'horror', categoryNames: names)
+            .map((c) => c.streamId),
+        [1, 2],
       );
       expect(
-        filterByGenre(movies, 'SCI-FI').map((c) => c.streamId).toList(),
-        [1, 3],
+        filterByGenre(movies, 'comedy', categoryNames: names)
+            .map((c) => c.streamId),
+        [3],
       );
     });
 
-    test('substring is NOT enough — must be a full token', () {
-      // "Act" should not match "Action"
-      expect(filterByGenre(movies, 'Act'), isEmpty);
+    test('availableGenreIds follows catalogue order', () {
+      expect(
+        availableGenreIds(categoryNames: names.values, channels: movies),
+        ['comedy', 'horror', 'thriller'],
+      );
+    });
+  });
+
+  group('content language', () {
+    test('reads tags from title or category', () {
+      expect(contentLanguageOf('Twisted [FR] (2026)'), 'fr');
+      expect(contentLanguageOf('Ray Gunn [TR SUB] (2026)'), 'tr');
+      expect(contentLanguageOf('Tatort', 'KRIMI [DE]'), 'de');
+      expect(contentLanguageOf('DE: Tatort'), 'de');
+      expect(contentLanguageOf('Dune (2021)', 'AKSiYON'), isNull);
+      expect(contentLanguageOf('Film [AI Enhanced] 3840'), isNull);
     });
 
-    test('null / empty channel.genre never matches a real query', () {
-      final out = filterByGenre(movies, 'Action');
-      // Channels 4 (null) and 5 (empty) must be excluded.
-      expect(out.any((c) => c.streamId == 4), isFalse);
-      expect(out.any((c) => c.streamId == 5), isFalse);
+    test('untagged always allowed, tagged only when kept', () {
+      expect(contentLanguageAllowed('Dune (2021)', null, {'tr'}), isTrue);
+      expect(contentLanguageAllowed('Twisted [FR] (2026)', null, {'tr'}),
+          isFalse);
+      expect(contentLanguageAllowed('Twisted [FR] (2026)', null, {'tr', 'fr'}),
+          isTrue);
+      expect(contentLanguageAllowed('X [TR SUB] (2026)', null, {'tr'}), isTrue);
     });
   });
 }

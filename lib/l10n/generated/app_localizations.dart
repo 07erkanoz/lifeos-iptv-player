@@ -3295,6 +3295,90 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'CLI yanıt vermedi: {reason}'**
   String aiCliTestFailed(String reason);
+
+  /// No description provided for @contentLanguagesTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'İçerik dilleri'**
+  String get contentLanguagesTitle;
+
+  /// No description provided for @contentLanguagesDesc.
+  ///
+  /// In tr, this message translates to:
+  /// **'\"Tüm Filmler\", \"Tüm Diziler\" ve ana sayfa listelerinde yalnızca etiketsiz içerik ile seçili dillerdeki ([DE], [FR], [TR SUB]…) içerik görünür. Bir kategoriyi açınca içindeki her şey görünür.'**
+  String get contentLanguagesDesc;
+
+  /// No description provided for @updateTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Güncellemeler'**
+  String get updateTitle;
+
+  /// No description provided for @updateCheck.
+  ///
+  /// In tr, this message translates to:
+  /// **'Denetle'**
+  String get updateCheck;
+
+  /// No description provided for @updateChecking.
+  ///
+  /// In tr, this message translates to:
+  /// **'Denetleniyor…'**
+  String get updateChecking;
+
+  /// No description provided for @updateUpToDate.
+  ///
+  /// In tr, this message translates to:
+  /// **'En son sürümü kullanıyorsunuz.'**
+  String get updateUpToDate;
+
+  /// No description provided for @updateAvailable.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeni sürüm var: {version}'**
+  String updateAvailable(String version);
+
+  /// No description provided for @updateInstall.
+  ///
+  /// In tr, this message translates to:
+  /// **'İndir ve kur'**
+  String get updateInstall;
+
+  /// No description provided for @updateOpenPage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sayfayı aç'**
+  String get updateOpenPage;
+
+  /// No description provided for @updateCheckFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Güncelleme bilgisi alınamadı. İnternet bağlantısını kontrol edin.'**
+  String get updateCheckFailed;
+
+  /// No description provided for @updateDownloadFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'İndirme başarısız ya da dosya doğrulanamadı. Yeniden deneyin.'**
+  String get updateDownloadFailed;
+
+  /// No description provided for @updateInstallFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kurulum başlatılamadı.'**
+  String get updateInstallFailed;
+
+  /// No description provided for @updateNeedsPermission.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu uygulamanın kurulum yapmasına izin verin, sonra yeniden \"İndir ve kur\"a basın.'**
+  String get updateNeedsPermission;
+
+  /// No description provided for @updateLinuxStore.
+  ///
+  /// In tr, this message translates to:
+  /// **'Linux\'ta güncellemeyi LifeOS Mağaza ya da paket yöneticisi kurar.'**
+  String get updateLinuxStore;
 }
 
 class _AppLocalizationsDelegate

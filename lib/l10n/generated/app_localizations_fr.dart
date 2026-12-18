@@ -1727,4 +1727,53 @@ class AppLocalizationsFr extends AppLocalizations {
   String aiCliTestFailed(String reason) {
     return 'CLI yanıt vermedi: $reason';
   }
+
+  @override
+  String get contentLanguagesTitle => 'İçerik dilleri';
+
+  @override
+  String get contentLanguagesDesc =>
+      '\"Tüm Filmler\", \"Tüm Diziler\" ve ana sayfa listelerinde yalnızca etiketsiz içerik ile seçili dillerdeki ([DE], [FR], [TR SUB]…) içerik görünür. Bir kategoriyi açınca içindeki her şey görünür.';
+
+  @override
+  String get updateTitle => 'Güncellemeler';
+
+  @override
+  String get updateCheck => 'Denetle';
+
+  @override
+  String get updateChecking => 'Denetleniyor…';
+
+  @override
+  String get updateUpToDate => 'En son sürümü kullanıyorsunuz.';
+
+  @override
+  String updateAvailable(String version) {
+    return 'Yeni sürüm var: $version';
+  }
+
+  @override
+  String get updateInstall => 'İndir ve kur';
+
+  @override
+  String get updateOpenPage => 'Sayfayı aç';
+
+  @override
+  String get updateCheckFailed =>
+      'Güncelleme bilgisi alınamadı. İnternet bağlantısını kontrol edin.';
+
+  @override
+  String get updateDownloadFailed =>
+      'İndirme başarısız ya da dosya doğrulanamadı. Yeniden deneyin.';
+
+  @override
+  String get updateInstallFailed => 'Kurulum başlatılamadı.';
+
+  @override
+  String get updateNeedsPermission =>
+      'Bu uygulamanın kurulum yapmasına izin verin, sonra yeniden \"İndir ve kur\"a basın.';
+
+  @override
+  String get updateLinuxStore =>
+      'Linux\'ta güncellemeyi LifeOS Mağaza ya da paket yöneticisi kurar.';
 }

@@ -150,7 +150,7 @@ class _PosterCardState extends State<PosterCard> with SingleTickerProviderStateM
             await YouTubeTrailerService.instance.extractStreamUrl(directRef);
       } else {
         streamUrl = await YouTubeTrailerService.instance
-            .extractStreamUrlForQuery(ch.name, year: ch.year);
+            .extractStreamUrlForQuery(ch.name, year: ch.year, type: ch.type);
       }
     } catch (_) {
       return;

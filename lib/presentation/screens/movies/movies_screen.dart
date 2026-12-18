@@ -43,6 +43,7 @@ import 'package:lifeostv/utils/platform_utils.dart';
 import 'package:lifeostv/utils/responsive.dart';
 import 'package:lifeostv/utils/sort_mode.dart';
 import 'package:lifeostv/utils/genre_filter.dart';
+import 'package:lifeostv/presentation/state/content_language_provider.dart';
 import 'package:lifeostv/utils/youtube_trailer.dart';
 import 'package:lifeostv/presentation/widgets/content/sort_dropdown.dart';
 import 'package:lifeostv/presentation/widgets/content/genre_dropdown.dart';
@@ -1094,6 +1095,10 @@ class _MoviesScreenState extends ConsumerState<MoviesScreen> {
                   return GenreDropdown(
                     value: ref.watch(movieGenreFilterProvider),
                     genres: ref.watch(_movieGenresProvider),
+                    labelOf: (id) => genreLabel(
+                      id,
+                      Localizations.localeOf(context).languageCode,
+                    ),
                     onChanged: (g) =>
                         ref.read(movieGenreFilterProvider.notifier).set(g),
                   );
@@ -3227,6 +3232,7 @@ class _MovieGridView extends ConsumerWidget {
         final genreFiltered = filterByGenre(
           filtered,
           ref.watch(movieGenreFilterProvider),
+          categoryNames: ref.watch(_movieCategoryNamesProvider),
         );
         final sorted = sortChannels(
           genreFiltered,
@@ -3292,6 +3298,7 @@ class _AllMoviesGridView extends ConsumerWidget {
         final genreFiltered = filterByGenre(
           filtered,
           ref.watch(movieGenreFilterProvider),
+          categoryNames: ref.watch(_movieCategoryNamesProvider),
         );
         final sorted = sortChannels(
           genreFiltered,
@@ -3362,6 +3369,7 @@ class _FavoritesGridView extends ConsumerWidget {
             final genreFiltered = filterByGenre(
               filtered,
               ref.watch(movieGenreFilterProvider),
+              categoryNames: ref.watch(_movieCategoryNamesProvider),
             );
             final sorted = sortChannels(
               genreFiltered,
@@ -3952,14 +3960,26 @@ final _movieChannelsProvider = StreamProvider.family<List<Channel>, String>((
   final limit = ref.watch(_movieGridLimitProvider);
   return ref
       .watch(contentRepositoryProvider)
-      .watchChannels(categoryId, type: 'movie', limit: limit);
+      .watchChannels(
+        categoryId,
+        type: 'movie',
+        limit: limit,
+        genreId: ref.watch(movieGenreFilterProvider),
+      );
 });
 
 final _allMoviesProvider = StreamProvider<List<Channel>>((ref) {
   final limit = ref.watch(_movieGridLimitProvider);
   return ref
       .watch(contentRepositoryProvider)
-      .watchAllChannelsByType('movie', limit: limit);
+      .watchAllChannelsByType(
+        'movie',
+        limit: limit,
+        genreId: ref.watch(movieGenreFilterProvider),
+        // "All movies" keeps untagged titles and the chosen languages;
+        // "[DE]"/"[FR]" titles stay reachable through their categories.
+        languages: ref.watch(contentLanguagesProvider),
+      );
 });
 
 /// Genre chips derived from the loaded movie list. Memoized as a Provider so
@@ -3967,8 +3987,20 @@ final _allMoviesProvider = StreamProvider<List<Channel>>((ref) {
 /// not on every unrelated widget rebuild (focus, hero, typing) — which used
 /// to re-scan the whole loaded set each frame and jank D-pad scrolling.
 final _movieGenresProvider = Provider<List<String>>((ref) {
+  final categories =
+      ref.watch(_movieCategoriesProvider).value ?? const <Category>[];
   final all = ref.watch(_allMoviesProvider).value ?? const <Channel>[];
-  return extractGenres(all);
+  return availableGenreIds(
+    categoryNames: categories.map((c) => c.name),
+    channels: all,
+  );
+});
+
+/// Category id → name, so genre filtering can read a title's category.
+final _movieCategoryNamesProvider = Provider<Map<String, String>>((ref) {
+  final categories =
+      ref.watch(_movieCategoriesProvider).value ?? const <Category>[];
+  return {for (final c in categories) c.id: c.name};
 });
 
 /// Embedding-based "similar movies" for a given stream id. Empty until

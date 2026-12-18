@@ -11,6 +11,8 @@ import 'package:lifeostv/data/models/search_intent.dart';
 import 'package:lifeostv/data/repositories/profile_repository.dart';
 import 'package:lifeostv/data/services/sync_service.dart';
 import 'package:lifeostv/presentation/state/settings_provider.dart';
+import 'package:lifeostv/utils/content_language.dart';
+import 'package:lifeostv/utils/genre_catalog.dart';
 import 'package:lifeostv/utils/search_normalizer.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -172,10 +174,40 @@ class ContentRepository {
     );
   }
 
+  static final _canonicalIds = {for (final g in canonicalGenres) g.id};
+
+  /// Genre filter evaluated in SQL so paging covers the whole catalogue:
+  /// the category name, the title's genre field and the AI enrichment are
+  /// all matched against the canonical genre (genre_catalog.dart).
+  Expression<bool> _genreWhere(String genreId, {bool withCategory = true}) {
+    if (!_canonicalIds.contains(genreId)) {
+      return const Constant(false);
+    }
+    final category = withCategory ? "categories.name || ' ' || " : '';
+    return CustomExpression<bool>(
+      "$sqlGenreFunction($category"
+      "COALESCE(channels.genre, '') || ' ' || "
+      "COALESCE(content_enrichment.genres, ''), '$genreId') = 1",
+    );
+  }
+
+  /// Untagged titles plus those tagged with one of [languages].
+  Expression<bool> _languageWhere(Set<String> languages) {
+    final codes = languages
+        .where((c) => RegExp(r'^[a-z]{2}$').hasMatch(c))
+        .map((c) => "'$c'")
+        .join(',');
+    return CustomExpression<bool>(
+      "$sqlLanguageFunction(channels.name, categories.name) "
+      "IN (''${codes.isEmpty ? '' : ',$codes'})",
+    );
+  }
+
   Stream<List<Channel>> watchChannels(
     String categoryId, {
     String? type,
     int? limit,
+    String? genreId,
   }) {
     // Enrichment overlay happens in SQL (LEFT JOIN) instead of loading
     // the whole content_enrichment table into Dart per emission.
@@ -188,6 +220,18 @@ class ContentRepository {
             ),
           ])
           ..where(_db.channels.categoryId.equals(categoryId))
+          ..where(
+            genreId == null
+                ? const Constant(true)
+                : _genreWhere(genreId, withCategory: false) |
+                      CustomExpression<bool>(
+                        '(SELECT $sqlGenreFunction(name, '
+                        "'${_canonicalIds.contains(genreId) ? genreId : ''}') "
+                        'FROM categories WHERE categories.id = channels.category_id '
+                        'AND categories.type = channels.type '
+                        'AND categories.account_id = channels.account_id) = 1',
+                      ),
+          )
           // Newest-first + bounded so the grid can page in a huge category
           // instead of materialising tens of thousands of rows at once.
           ..orderBy([
@@ -214,7 +258,14 @@ class ContentRepository {
   /// the rows so the grid can page through huge catalogues instead of
   /// loading every row at once (null = unbounded, e.g. for search).
   /// Filters out channels from hidden categories.
-  Stream<List<Channel>> watchAllChannelsByType(String type, {int? limit}) {
+  /// [genreId] (canonical) and [languages] (kept language tags; null = no
+  /// language filter) are applied in SQL so the paged grid stays full.
+  Stream<List<Channel>> watchAllChannelsByType(
+    String type, {
+    int? limit,
+    String? genreId,
+    Set<String>? languages,
+  }) {
     final query =
         _db.select(_db.channels).join([
             _db.accountInnerJoin(
@@ -234,6 +285,8 @@ class ContentRepository {
           ..orderBy([
             OrderingTerm(expression: _addedNum, mode: OrderingMode.desc),
           ]);
+    if (genreId != null) query.where(_genreWhere(genreId));
+    if (languages != null) query.where(_languageWhere(languages));
     if (limit != null) {
       query.limit(limit);
     }
@@ -248,8 +301,37 @@ class ContentRepository {
     );
   }
 
+  /// Language codes that tag movie/series titles or categories here,
+  /// most frequent first.
+  Future<List<String>> contentLanguagesInCatalogue() async {
+    final lang = CustomExpression<String>(
+      '$sqlLanguageFunction(channels.name, categories.name)',
+    );
+    final count = countAll();
+    final query = _db.selectOnly(_db.channels).join([
+      _db.accountInnerJoin(
+        _db.categories,
+        _db.categories.id.equalsExp(_db.channels.categoryId) &
+            _db.categories.type.equalsExp(_db.channels.type),
+      ),
+    ])
+      ..addColumns([lang, count])
+      ..where(_db.channels.type.isIn(const ['movie', 'series']))
+      ..groupBy([lang])
+      ..orderBy([OrderingTerm(expression: count, mode: OrderingMode.desc)]);
+    final rows = await query.get();
+    return [
+      for (final r in rows)
+        if ((r.read(lang) ?? '').isNotEmpty) r.read(lang)!,
+    ];
+  }
+
   /// Recent channels filtered by hidden categories.
-  Stream<List<Channel>> watchRecentChannels(String type, {int limit = 20}) {
+  Stream<List<Channel>> watchRecentChannels(
+    String type, {
+    int limit = 20,
+    Set<String>? languages,
+  }) {
     final query =
         _db.select(_db.channels).join([
             _db.accountInnerJoin(
@@ -265,6 +347,7 @@ class ContentRepository {
             OrderingTerm(expression: _addedNum, mode: OrderingMode.desc),
           ])
           ..limit(limit);
+    if (languages != null) query.where(_languageWhere(languages));
     return query.watch().map(
       (rows) => rows.map((row) => row.readTable(_db.channels)).toList(),
     );

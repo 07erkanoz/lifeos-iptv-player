@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:lifeostv/utils/trailer_matching.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
 /// Resolves a YouTube watch URL or bare video id into a direct stream URL
@@ -136,96 +137,35 @@ class YouTubeTrailerService {
     }
   }
 
-  /// Resolve a stream URL by searching YouTube for [title] (+ optional
-  /// [year]) + the literal "trailer" — used as a fallback when the
-  /// IPTV provider doesn't ship a youtube_trailer field for the VOD.
-  /// Most providers don't, so this is the path that actually lights
-  /// the hero billboard up for the average library.
-  ///
-  /// Picks the FIRST search result (YouTube's relevance ranking is
-  /// already good enough for "<movie> trailer") and runs it through
-  /// the normal extractStreamUrl path.
+  /// Stream URL for the trailer of a catalogue item found by search —
+  /// the fallback when the provider ships no youtube_trailer field (most
+  /// don't). The search result is chosen by [resolveVideoId].
   Future<String?> extractStreamUrlForQuery(
     String title, {
     String? year,
+    String? type,
     bool requireAudio = false,
   }) async {
     if (_extractionUnavailable) return null;
-    final yearPart = (year != null && year.isNotEmpty) ? ' $year' : '';
-    final query = '$title$yearPart trailer'.trim();
-
-    final cached = _searchCache[query];
-    if (cached != null &&
-        DateTime.now().difference(cached.fetchedAt) < _searchTtl) {
-      if (cached.videoId == null) return null;
-      return extractStreamUrl(cached.videoId!, requireAudio: requireAudio);
-    }
-
-    // Serialize search → extract through the single-flight gate.
-    return _serialize(
-      () => _extractStreamUrlForQueryImpl(query, requireAudio: requireAudio),
-    );
-  }
-
-  Future<String?> _extractStreamUrlForQueryImpl(
-    String query, {
-    required bool requireAudio,
-  }) async {
-    // Re-check cache inside the gate — another waiter might have
-    // populated it while we were queued.
-    final cachedAgain = _searchCache[query];
-    if (cachedAgain != null &&
-        DateTime.now().difference(cachedAgain.fetchedAt) < _searchTtl) {
-      if (cachedAgain.videoId == null) return null;
-      return _extractStreamUrlImpl(
-        cachedAgain.videoId!,
-        requireAudio: requireAudio,
-      );
-    }
-
-    try {
-      final results = await _yt.search.search(query);
-      // Find the first result that's actually a Video (search can
-      // return playlists / channels too — those don't have an id we
-      // can stream).
-      String? videoId;
-      for (final r in results) {
-        final id = r.id.value;
-        if (id.isNotEmpty) {
-          videoId = id;
-          break;
-        }
-      }
-      _searchCache[query] = _CachedSearch(
-        videoId: videoId,
-        fetchedAt: DateTime.now(),
-      );
-      if (videoId == null) return null;
-      return await _extractStreamUrlImpl(videoId, requireAudio: requireAudio);
-    } catch (_) {
-      _searchCache[query] = _CachedSearch(
-        videoId: null,
-        fetchedAt: DateTime.now(),
-      );
-      return null;
-    }
+    final id = await resolveVideoId(title: title, year: year, type: type);
+    if (id == null) return null;
+    return extractStreamUrl(id, requireAudio: requireAudio);
   }
 
   /// Video id for a trailer: the provider's own reference when it names a
-  /// real video, otherwise the first YouTube search hit for
-  /// "[title] [year] trailer". Search keeps working even while YouTube
-  /// blocks direct stream extraction, so this is what the embedded
-  /// player and the mpv path rely on.
+  /// real video, otherwise the best-scoring YouTube search result for the
+  /// cleaned title (see trailer_matching.dart). Returns null rather than
+  /// an unrelated video when nothing names the title.
   Future<String?> resolveVideoId({
     String? directRef,
     required String title,
     String? year,
+    String? type,
   }) async {
     final direct = directRef == null ? null : _normalizeId(directRef);
     if (direct != null) return direct;
     if (title.trim().isEmpty) return null;
-    final yearPart = (year != null && year.isNotEmpty) ? ' $year' : '';
-    final query = '$title$yearPart trailer'.trim();
+    final query = trailerSearchQuery(title, year: year, type: type);
     final cached = _searchCache[query];
     if (cached != null &&
         DateTime.now().difference(cached.fetchedAt) < _searchTtl) {
@@ -237,19 +177,48 @@ class YouTubeTrailerService {
           DateTime.now().difference(again.fetchedAt) < _searchTtl) {
         return again.videoId;
       }
+      final variants = trailerTitleVariants(title);
       String? videoId;
-      try {
-        final results = await _yt.search.search(query);
+      // youtube_explode can fail to parse a whole results page when one
+      // entry is a past live stream ("Streamed 2 years ago"), so a
+      // failed page is retried with simpler wordings.
+      final queries = <String>{
+        query,
+        trailerSearchQuery(title, year: year, type: type)
+            .replaceAll(' official', '')
+            .replaceAll(' series', ''),
+        '${trailerTitleVariants(title).last} trailer',
+      };
+      var anyPage = false;
+      for (final q in queries) {
+        List<Video> results;
+        try {
+          results = (await _yt.search.search(q)).take(15).toList();
+        } catch (_) {
+          continue;
+        }
+        anyPage = true;
+        var bestScore = trailerAcceptScore;
         for (final r in results) {
-          if (r.id.value.isNotEmpty) {
-            videoId = r.id.value;
-            break;
+          if (r.id.value.isEmpty) continue;
+          final score = scoreTrailerResult(
+            resultTitle: r.title,
+            duration: r.duration,
+            variants: variants,
+            year: year ?? title,
+            type: type,
+          );
+          if (score != null && score >= bestScore) {
+            if (videoId == null || score > bestScore) {
+              bestScore = score;
+              videoId = r.id.value;
+            }
           }
         }
-      } catch (_) {
-        // Network failure: don't cache, the next open retries.
-        return null;
+        if (videoId != null) break;
       }
+      // Network failure: don't cache, the next open retries.
+      if (!anyPage) return null;
       _searchCache[query] = _CachedSearch(
         videoId: videoId,
         fetchedAt: DateTime.now(),

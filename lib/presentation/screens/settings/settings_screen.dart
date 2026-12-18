@@ -13,6 +13,8 @@ import 'package:lifeostv/core/platform_helper.dart';
 import 'package:lifeostv/core/tv_focus/tv_focus_branches.dart';
 import 'package:lifeostv/presentation/screens/settings/sections/profiles_section.dart';
 import 'package:lifeostv/presentation/screens/settings/sections/ai_cli_section.dart';
+import 'package:lifeostv/presentation/widgets/update/app_update_panel.dart';
+import 'package:lifeostv/presentation/screens/settings/sections/content_languages_section.dart';
 import 'package:lifeostv/data/services/ai_cli_backend.dart';
 import 'package:lifeostv/presentation/screens/settings/ai_debug_panel.dart';
 import 'package:lifeostv/presentation/screens/settings/device_sync_screen.dart';
@@ -1533,6 +1535,8 @@ class _ContentSection extends ConsumerWidget {
           ),
           tileColor: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
         ),
+        const SizedBox(height: 12),
+        const ContentLanguagesTile(),
         const SizedBox(height: 12),
         SwitchListTile(
           secondary: Icon(Icons.shield_outlined, color: AppColors.primary),
@@ -3328,9 +3332,11 @@ class _AboutSection extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
-                '${l10n.version} 1.0.0',
-                style: TextStyle(color: secondaryColor),
+              Consumer(
+                builder: (context, ref, _) => Text(
+                  '${l10n.version} ${ref.watch(installedVersionProvider).value ?? ''}',
+                  style: TextStyle(color: secondaryColor),
+                ),
               ),
               const SizedBox(height: 16),
               Text(
@@ -3345,6 +3351,8 @@ class _AboutSection extends StatelessWidget {
             ],
           ),
         ),
+        const SizedBox(height: 16),
+        const AppUpdatePanel(autoCheck: true),
         const SizedBox(height: 16),
 
         // Developer info card

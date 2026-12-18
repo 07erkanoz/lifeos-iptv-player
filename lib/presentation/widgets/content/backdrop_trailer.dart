@@ -141,7 +141,7 @@ class _BackdropTrailerState extends State<BackdropTrailer> {
       if (streamUrl == null && widget.searchTitle.trim().isNotEmpty) {
         streamUrl = await YouTubeTrailerService.instance
             .extractStreamUrlForQuery(widget.searchTitle,
-                year: widget.searchYear);
+                year: widget.searchYear, type: widget.channelType);
       }
     } catch (_) {
       return;

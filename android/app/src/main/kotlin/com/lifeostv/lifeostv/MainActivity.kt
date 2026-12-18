@@ -83,6 +83,9 @@ class MainActivity : FlutterActivity() {
                     releaseMulticastLock()
                     result.success(true)
                 }
+                "installApk" -> {
+                    result.success(installApk(call.argument<String>("path")))
+                }
                 else -> result.notImplemented()
             }
         }
@@ -217,6 +220,39 @@ class MainActivity : FlutterActivity() {
                 if (context != EGL14.EGL_NO_CONTEXT) EGL14.eglDestroyContext(display, context)
                 EGL14.eglTerminate(display)
             }
+        }
+    }
+
+    /// In-app update: hands a downloaded, checksum-verified APK to the
+    /// system installer. Android 8+ asks the user once to allow installs
+    /// from this app; then we open that setting and report it.
+    private fun installApk(path: String?): String {
+        if (path == null) return "failed"
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                !packageManager.canRequestPackageInstalls()
+            ) {
+                val settings = android.content.Intent(
+                    android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    android.net.Uri.parse("package:$packageName")
+                ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(settings)
+                return "needs_permission"
+            }
+            val file = java.io.File(path)
+            val uri = androidx.core.content.FileProvider.getUriForFile(
+                this, "$packageName.update_provider", file
+            )
+            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW)
+                .setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                        android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+                )
+            startActivity(intent)
+            "started"
+        } catch (e: Exception) {
+            "failed"
         }
     }
 }

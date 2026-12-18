@@ -1,3 +1,4 @@
-- Fragmanlar yeniden açılıyor. Android'de fragman YouTube'un kendi oynatıcısıyla uygulama içinde çalar; YouTube eski yöntemi engellediği için fragman açılmıyordu.
-- Masaüstünde fragman ve arka plan önizlemesi yt-dlp kuruluysa mpv ile oynar (Linux'ta mpv ile birlikte gelir). yt-dlp yoksa fragman tarayıcıda açılır.
-- Masaüstünde yapay zekâ için Gemini anahtarı şart değil: Ayarlar → Yapay zekâ'dan bu bilgisayarda oturum açılmış Claude Code, Codex ya da Antigravity (agy) seçilebilir. Aramalar, kategoriler, öneriler, özetler bu modelle üretilir. "Dene" düğmesi bağlantıyı sınar.
+- Fragman artık doğru filmi ya da diziyi açıyor: ad "[DE]", "(2021)", "4K" gibi eklerden temizlenip aranıyor, sonuçlar puanlanıyor; adı tutmayan, inceleme ya da tepki videoları seçilmiyor. "Türkçe ad - Orijinal ad" biçiminde orijinal adla aranıyor.
+- Tür filtresi çalışıyor: türler kategori adlarından da okunuyor ("AKSİYON & MACERA", "HORROR [DE]") ve farklı dillerdeki türler birleşiyor (Dram / Drama / Drame). "Tüm Filmler"de filtre bütün kataloğa uygulanıyor.
+- "Tüm Filmler", "Tüm Diziler" ve ana sayfa artık yalnızca seçili dillerdeki içeriği gösteriyor; [DE], [FR] gibi etiketli içerikler kendi kategorilerinde duruyor. Ayarlar → Kategoriler → İçerik dilleri'nden başka diller eklenebilir.
+- Ayarlar → Hakkında'da güncelleme denetimi: Android ve Windows'ta yeni sürüm indirilip doğrulanıyor ve kuruluyor. Açılışta yeni sürüm varsa haber veriyor.

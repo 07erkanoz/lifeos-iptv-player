@@ -623,5 +623,20 @@
   "aiCliTestOk": "Answered in {seconds} s",
   "@aiCliTestOk": { "placeholders": { "seconds": { "type": "String" } } },
   "aiCliTestFailed": "The CLI didn't answer: {reason}",
-  "@aiCliTestFailed": { "placeholders": { "reason": { "type": "String" } } }
+  "@aiCliTestFailed": { "placeholders": { "reason": { "type": "String" } } },
+  "contentLanguagesTitle": "Content languages",
+  "contentLanguagesDesc": "\"All movies\", \"All series\" and the home rails show untagged titles plus titles in the chosen languages ([DE], [FR], [TR SUB]…). Opening a category still shows everything in it.",
+  "updateTitle": "Updates",
+  "updateCheck": "Check",
+  "updateChecking": "Checking…",
+  "updateUpToDate": "You're on the latest version.",
+  "updateAvailable": "New version available: {version}",
+  "@updateAvailable": { "placeholders": { "version": { "type": "String" } } },
+  "updateInstall": "Download and install",
+  "updateOpenPage": "Open page",
+  "updateCheckFailed": "Couldn't get update information. Check the internet connection.",
+  "updateDownloadFailed": "The download failed or couldn't be verified. Try again.",
+  "updateInstallFailed": "Couldn't start the installer.",
+  "updateNeedsPermission": "Allow this app to install apps, then press \"Download and install\" again.",
+  "updateLinuxStore": "On Linux, LifeOS Mağaza or the package manager installs the update."
 }

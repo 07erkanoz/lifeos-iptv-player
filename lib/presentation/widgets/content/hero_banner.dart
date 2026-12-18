@@ -316,7 +316,8 @@ class _HeroBannerState extends ConsumerState<HeroBanner> {
             await YouTubeTrailerService.instance.extractStreamUrl(directRef);
       } else {
         streamUrl = await YouTubeTrailerService.instance
-            .extractStreamUrlForQuery(channel.name, year: channel.year);
+            .extractStreamUrlForQuery(channel.name,
+                year: channel.year, type: channel.type);
       }
     } catch (_) {
       return;

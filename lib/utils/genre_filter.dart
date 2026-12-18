@@ -1,48 +1,59 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:lifeostv/data/datasources/local/database.dart';
+import 'package:lifeostv/utils/genre_catalog.dart';
 
-/// Channel.genre is a comma- (or `/`, `|`) separated list — TMDB-style.
-/// Splits a single channel's genre string into a clean Set of trimmed,
-/// non-empty tokens (e.g. "Action, Drama / Thriller" → {Action, Drama, Thriller}).
-Set<String> _genreTokens(String? raw) {
-  if (raw == null || raw.trim().isEmpty) return const {};
-  return raw
-      .split(RegExp(r'[,/|]'))
-      .map((g) => g.trim())
-      .where((g) => g.isNotEmpty)
-      .toSet();
-}
-
-/// Build the union of every genre that appears in [channels], sorted
-/// alphabetically. Used to populate the dropdown — capped at 50 entries
-/// because some IPTV providers spam dozens of pseudo-genres.
-List<String> extractGenres(List<Channel> channels, {int limit = 50}) {
-  final all = <String>{};
-  for (final ch in channels) {
-    all.addAll(_genreTokens(ch.genre));
+/// Canonical genre ids (see genre_catalog.dart) offered by the picker:
+/// those named by a category of this type or by a loaded title's genre
+/// field, in catalogue order.
+List<String> availableGenreIds({
+  Iterable<String> categoryNames = const [],
+  Iterable<Channel> channels = const [],
+}) {
+  final found = <String>{};
+  for (final name in categoryNames) {
+    found.addAll(genreIdsIn(name));
   }
-  final sorted = all.toList()
-    ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-  return sorted.take(limit).toList();
+  for (final ch in channels) {
+    found.addAll(genreIdsIn(ch.genre));
+  }
+  return [
+    for (final g in canonicalGenres)
+      if (found.contains(g.id)) g.id,
+  ];
 }
 
-/// Keep only channels whose genre string contains [genre] as one of its
-/// tokens. Case-insensitive comparison.
-///
-/// `genre == null` (or empty) is the "All" state — pass-through, fresh list.
-List<Channel> filterByGenre(List<Channel> channels, String? genre) {
-  if (genre == null || genre.isEmpty) {
+/// Picker label for a canonical genre id.
+String genreLabel(String id, String languageCode) =>
+    canonicalGenreById(id)?.label(languageCode) ?? id;
+
+/// Whether [ch] belongs to the canonical genre [genreId]: its category
+/// name or its own (or AI-enriched) genre field names it.
+bool channelHasGenre(
+  Channel ch,
+  String genreId, {
+  Map<String, String> categoryNames = const {},
+}) =>
+    textHasGenre(categoryNames[ch.categoryId], genreId) ||
+    textHasGenre(ch.genre, genreId);
+
+/// Keep only channels of [genreId]. `null`/empty is "All" (a fresh copy).
+/// [categoryNames] maps category id → name; without it only the titles'
+/// own genre fields count, which most IPTV providers leave empty.
+List<Channel> filterByGenre(
+  List<Channel> channels,
+  String? genreId, {
+  Map<String, String> categoryNames = const {},
+}) {
+  if (genreId == null || genreId.isEmpty) {
     return List<Channel>.from(channels);
   }
-  final wanted = genre.toLowerCase();
-  return channels.where((ch) {
-    final tokens = _genreTokens(ch.genre).map((g) => g.toLowerCase());
-    return tokens.contains(wanted);
-  }).toList();
+  return channels
+      .where((ch) => channelHasGenre(ch, genreId, categoryNames: categoryNames))
+      .toList();
 }
 
-/// Per-screen "currently selected genre" state. `null` means "All".
+/// Per-screen "currently selected genre" (a canonical id). `null` = All.
 /// Two separate notifiers so picking a genre on movies doesn't reset
 /// the series filter (and vice versa).
 class _GenreFilterNotifier extends Notifier<String?> {

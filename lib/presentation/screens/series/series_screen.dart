@@ -49,6 +49,8 @@ import 'package:lifeostv/utils/platform_utils.dart';
 import 'package:lifeostv/utils/responsive.dart';
 import 'package:lifeostv/utils/sort_mode.dart';
 import 'package:lifeostv/utils/genre_filter.dart';
+import 'package:lifeostv/utils/content_language.dart';
+import 'package:lifeostv/presentation/state/content_language_provider.dart';
 import 'package:lifeostv/utils/youtube_trailer.dart';
 import 'package:lifeostv/presentation/widgets/content/sort_dropdown.dart';
 import 'package:lifeostv/presentation/widgets/content/genre_dropdown.dart';
@@ -1418,6 +1420,10 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
                   return GenreDropdown(
                     value: ref.watch(seriesGenreFilterProvider),
                     genres: ref.watch(_seriesGenresProvider),
+                    labelOf: (id) => genreLabel(
+                      id,
+                      Localizations.localeOf(context).languageCode,
+                    ),
                     onChanged: (g) =>
                         ref.read(seriesGenreFilterProvider.notifier).set(g),
                   );
@@ -3793,7 +3799,11 @@ class _SeriesGridView extends ConsumerWidget {
           key: ValueKey('series-category-$categoryId'),
           controller: gridController,
           channels: sortChannels(
-            filterByGenre(filtered, ref.watch(seriesGenreFilterProvider)),
+            filterByGenre(
+              filtered,
+              ref.watch(seriesGenreFilterProvider),
+              categoryNames: ref.watch(_seriesCategoryNamesProvider),
+            ),
             ref.watch(seriesSortModeProvider),
           ),
           onHover: onHover,
@@ -3846,7 +3856,11 @@ class _AllSeriesGridView extends ConsumerWidget {
         return _PosterGrid(
           controller: gridController,
           channels: sortChannels(
-            filterByGenre(filtered, ref.watch(seriesGenreFilterProvider)),
+            filterByGenre(
+              filtered,
+              ref.watch(seriesGenreFilterProvider),
+              categoryNames: ref.watch(_seriesCategoryNamesProvider),
+            ),
             ref.watch(seriesSortModeProvider),
           ),
           onHover: onHover,
@@ -3908,7 +3922,11 @@ class _FavoritesGridView extends ConsumerWidget {
             return _PosterGrid(
               controller: gridController,
               channels: sortChannels(
-                filterByGenre(filtered, ref.watch(seriesGenreFilterProvider)),
+                filterByGenre(
+              filtered,
+              ref.watch(seriesGenreFilterProvider),
+              categoryNames: ref.watch(_seriesCategoryNamesProvider),
+            ),
                 ref.watch(seriesSortModeProvider),
               ),
               onHover: onHover,
@@ -4069,7 +4087,11 @@ class _HistoryGridView extends ConsumerWidget {
               child: _PosterGrid(
                 controller: gridController,
                 channels: sortChannels(
-                  filterByGenre(filtered, ref.watch(seriesGenreFilterProvider)),
+                  filterByGenre(
+              filtered,
+              ref.watch(seriesGenreFilterProvider),
+              categoryNames: ref.watch(_seriesCategoryNamesProvider),
+            ),
                   ref.watch(seriesSortModeProvider),
                 ),
                 onHover: onHover,
@@ -4538,14 +4560,25 @@ final _xtreamSeriesChannelsProvider =
       final limit = ref.watch(_seriesGridLimitProvider);
       return ref
           .watch(contentRepositoryProvider)
-          .watchChannels(categoryId, type: 'series', limit: limit);
+          .watchChannels(
+            categoryId,
+            type: 'series',
+            limit: limit,
+            genreId: ref.watch(seriesGenreFilterProvider),
+          );
     });
 
 final _xtreamAllSeriesProvider = StreamProvider<List<Channel>>((ref) {
   final limit = ref.watch(_seriesGridLimitProvider);
   return ref
       .watch(contentRepositoryProvider)
-      .watchAllChannelsByType('series', limit: limit);
+      .watchAllChannelsByType(
+        'series',
+        limit: limit,
+        genreId: ref.watch(seriesGenreFilterProvider),
+        // See movies: "[DE]"/"[FR]" series stay in their categories.
+        languages: ref.watch(contentLanguagesProvider),
+      );
 });
 
 final _seriesChannelsProvider =
@@ -4565,15 +4598,43 @@ final _allSeriesProvider = Provider<AsyncValue<List<Channel>>>((ref) {
     return ref.watch(_xtreamAllSeriesProvider);
   }
   final limit = ref.watch(_seriesGridLimitProvider);
-  return ref
-      .watch(m3uSeriesCatalogProvider)
-      .whenData((catalog) => catalog.cards(limit: limit));
+  final languages = ref.watch(contentLanguagesProvider);
+  final genre = ref.watch(seriesGenreFilterProvider);
+  final names = ref.watch(_seriesCategoryNamesProvider);
+  return ref.watch(m3uSeriesCatalogProvider).whenData((catalog) {
+    // M3U series live in memory: filter before paging so the page fills.
+    final kept = filterByGenre(
+      catalog
+          .cards()
+          .where(
+            (c) => contentLanguageAllowed(
+              c.name,
+              names[c.categoryId],
+              languages,
+            ),
+          )
+          .toList(),
+      genre,
+      categoryNames: names,
+    );
+    return kept.take(limit).toList();
+  });
 });
 
 /// Genre chips derived from the loaded series list, memoized (see movies).
 final _seriesGenresProvider = Provider<List<String>>((ref) {
+  final categories = ref.watch(_seriesCatsProvider).value ?? const <Category>[];
   final all = ref.watch(_allSeriesProvider).value ?? const <Channel>[];
-  return extractGenres(all);
+  return availableGenreIds(
+    categoryNames: categories.map((c) => c.name),
+    channels: all,
+  );
+});
+
+/// Category id → name, so genre filtering can read a series' category.
+final _seriesCategoryNamesProvider = Provider<Map<String, String>>((ref) {
+  final categories = ref.watch(_seriesCatsProvider).value ?? const <Category>[];
+  return {for (final c in categories) c.id: c.name};
 });
 
 /// Embedding-based "similar series" — see the movies equivalent.
