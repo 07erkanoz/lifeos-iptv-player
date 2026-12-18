@@ -1096,59 +1096,51 @@ class ContentRepository {
 
   /// Stores AI knowledge for works and mirrors it into the account's
   /// per-stream `content_enrichment` rows (which the dashboard, mood rail
-  /// and genre filter already read). A work the user edited by hand is
-  /// never overwritten; a mirror only fills streams whose genres are empty.
+  /// and genre filter already read). Only fills works that are new or
+  /// still unknown (confidence 0): a hand edit or an answer that arrived
+  /// from another device meanwhile is never overwritten.
   Future<void> storeWorkKnowledge(
     List<WorkEnrichmentCompanion> works,
     List<WorkMirror> mirrors,
   ) async {
     if (works.isEmpty) return;
-    final scope = _db.accountScope;
     await _db.transaction(() async {
+      // Works another device (or the user) settled meanwhile keep their
+      // row and their per-stream mirror.
+      final settled = {
+        for (final w
+            in await (_db.select(_db.workEnrichment)..where(
+                  (t) =>
+                      t.workKey.isIn([for (final w in works) w.workKey.value]) &
+                      (t.userEdited.equals(true) | t.confidence.isBiggerThanValue(0)),
+                ))
+                .get())
+          w.workKey,
+      };
+      works = [
+        for (final w in works)
+          if (!settled.contains(w.workKey.value)) w,
+      ];
+      mirrors = [
+        for (final m in mirrors)
+          if (!settled.contains(m.workKey)) m,
+      ];
+      var stamp = await nextWorkChangeStamp(_db);
       for (final w in works) {
-        await _db.into(_db.workEnrichment).insert(
-          w,
-          onConflict: DoUpdate(
-            (_) => w,
-            where: (old) => old.userEdited.equals(false),
-          ),
-        );
+        final row = w.copyWith(changedAt: Value(stamp++));
+        await _db
+            .into(_db.workEnrichment)
+            .insert(
+              row,
+              onConflict: DoUpdate(
+                (_) => row,
+                where: (old) =>
+                    old.userEdited.equals(false) &
+                    (old.confidence.isNull() | old.confidence.equals(0)),
+              ),
+            );
       }
-      if (scope == null) return;
-      final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-      for (final m in mirrors) {
-        await _db.customInsert(
-          'INSERT INTO content_enrichment (stream_id, type, account_id, '
-          'genres, year, mood_tags, themes, content_warnings, age_rating, '
-          'confidence, source, updated_at) '
-          'SELECT stream_id, type, account_id, ?, ?, ?, ?, ?, ?, ?, ?, ? '
-          'FROM channels WHERE account_id = ? AND work_key = ? '
-          'ON CONFLICT (stream_id, type, account_id) DO UPDATE SET '
-          'genres = excluded.genres, year = COALESCE(content_enrichment.year, '
-          'excluded.year), mood_tags = excluded.mood_tags, '
-          'themes = excluded.themes, '
-          'content_warnings = excluded.content_warnings, '
-          'age_rating = excluded.age_rating, '
-          'confidence = excluded.confidence, source = excluded.source, '
-          'updated_at = excluded.updated_at '
-          "WHERE content_enrichment.genres IS NULL "
-          "OR content_enrichment.genres = ''",
-          variables: [
-            Variable(m.genres),
-            Variable(m.year),
-            Variable(m.moods),
-            Variable(m.themes),
-            Variable(m.warnings),
-            Variable(m.ageRating),
-            Variable(m.confidence),
-            const Variable('work'),
-            Variable.withInt(now),
-            Variable.withInt(scope),
-            Variable.withString(m.workKey),
-          ],
-          updates: {_db.contentEnrichment},
-        );
-      }
+      await mirrorWorks(_db, mirrors);
     });
   }
 
@@ -2010,6 +2002,61 @@ ContentRepository contentRepository(Ref ref) {
 
 
 /// A work that still needs AI knowledge, with what the provider knows.
+/// Next value for `work_enrichment.changed_at`: this device's clock in ms,
+/// but never behind a stamp already written, so a sync cursor can't skip
+/// rows after the clock is set back.
+Future<int> nextWorkChangeStamp(AppDatabase db) async {
+  final row = await db
+      .customSelect('SELECT MAX(changed_at) AS m FROM work_enrichment')
+      .getSingle();
+  final last = row.readNullable<int>('m') ?? 0;
+  final now = DateTime.now().millisecondsSinceEpoch;
+  return now > last ? now : last + 1;
+}
+
+/// Copies work knowledge onto every stream of that work in [db]'s account.
+/// Rows written from a work are kept current; any other row is only
+/// filled when it has no genres yet.
+Future<void> mirrorWorks(AppDatabase db, List<WorkMirror> mirrors) async {
+  final scope = db.accountScope;
+  if (scope == null || mirrors.isEmpty) return;
+  final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+  for (final m in mirrors) {
+    await db.customInsert(
+      'INSERT INTO content_enrichment (stream_id, type, account_id, '
+      'genres, year, mood_tags, themes, content_warnings, age_rating, '
+      'confidence, source, updated_at) '
+      'SELECT stream_id, type, account_id, ?, ?, ?, ?, ?, ?, ?, ?, ? '
+      'FROM channels WHERE account_id = ? AND work_key = ? '
+      'ON CONFLICT (stream_id, type, account_id) DO UPDATE SET '
+      'genres = excluded.genres, year = COALESCE(content_enrichment.year, '
+      'excluded.year), mood_tags = excluded.mood_tags, '
+      'themes = excluded.themes, '
+      'content_warnings = excluded.content_warnings, '
+      'age_rating = excluded.age_rating, '
+      'confidence = excluded.confidence, source = excluded.source, '
+      'updated_at = excluded.updated_at '
+      "WHERE content_enrichment.source = 'work' "
+      'OR content_enrichment.genres IS NULL '
+      "OR content_enrichment.genres = ''",
+      variables: [
+        Variable(m.genres),
+        Variable(m.year),
+        Variable(m.moods),
+        Variable(m.themes),
+        Variable(m.warnings),
+        Variable(m.ageRating),
+        Variable(m.confidence),
+        const Variable('work'),
+        Variable.withInt(now),
+        Variable.withInt(scope),
+        Variable.withString(m.workKey),
+      ],
+      updates: {db.contentEnrichment},
+    );
+  }
+}
+
 /// Per-stream projection of one work's knowledge (see [storeWorkKnowledge]).
 class WorkMirror {
   const WorkMirror({

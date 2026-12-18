@@ -692,7 +692,7 @@
   "@worksMinutes": { "placeholders": { "minutes": { "type": "int" } } },
   "worksSource": "Model: {source}",
   "@worksSource": { "placeholders": { "source": { "type": "String" } } },
-  "worksNeedsModel": "Gemini anahtarı girin ya da masaüstünde bir CLI seçin.",
+  "worksNeedsModel": "Bu cihazda model yok. Bilgiler eşleştirilmiş cihazlardan senkronla gelir; burada da üretmek için Gemini anahtarı girin ya da masaüstünde bir CLI seçin.",
   "worksFailed": "Durdu: {reason}",
   "@worksFailed": { "placeholders": { "reason": { "type": "String" } } },
   "worksStart": "Başlat",

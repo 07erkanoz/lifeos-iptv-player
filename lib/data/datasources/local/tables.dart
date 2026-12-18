@@ -381,7 +381,13 @@ class WorkEnrichment extends Table {
   TextColumn get model => text().nullable()();
   IntColumn get schemaVersion => integer().withDefault(const Constant(1))();
   TextColumn get deviceId => text().nullable()();
+  /// When the knowledge was produced (AI answer or user edit). Travels
+  /// with the row between devices unchanged.
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  /// Local write time in ms (this device's clock), the sync cursor: a
+  /// peer is sent the rows changed since it last heard from us.
+  IntColumn get changedAt => integer().withDefault(const Constant(0))();
 
   @override
   Set<Column> get primaryKey => {workKey};

@@ -1806,7 +1806,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get worksNeedsModel =>
-      'Gemini anahtarı girin ya da masaüstünde bir CLI seçin.';
+      'Bu cihazda model yok. Bilgiler eşleştirilmiş cihazlardan senkronla gelir; burada da üretmek için Gemini anahtarı girin ya da masaüstünde bir CLI seçin.';
 
   @override
   String worksFailed(String reason) {

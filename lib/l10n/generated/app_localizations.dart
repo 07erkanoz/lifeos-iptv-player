@@ -3431,7 +3431,7 @@ abstract class AppLocalizations {
   /// No description provided for @worksNeedsModel.
   ///
   /// In tr, this message translates to:
-  /// **'Gemini anahtarı girin ya da masaüstünde bir CLI seçin.'**
+  /// **'Bu cihazda model yok. Bilgiler eşleştirilmiş cihazlardan senkronla gelir; burada da üretmek için Gemini anahtarı girin ya da masaüstünde bir CLI seçin.'**
   String get worksNeedsModel;
 
   /// No description provided for @worksFailed.

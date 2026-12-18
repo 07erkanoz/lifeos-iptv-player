@@ -6,10 +6,11 @@ import 'm3u_lan_identity.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:bonsoir/bonsoir.dart';
 import 'package:dio/dio.dart';
-import 'package:drift/drift.dart' show Value, InsertMode;
+import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -17,7 +18,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:lifeostv/core/platform_helper.dart';
 import 'package:lifeostv/data/datasources/local/database.dart';
+import 'package:lifeostv/data/repositories/content_repository.dart'
+    show WorkMirror, mirrorWorks, nextWorkChangeStamp;
 import 'package:lifeostv/data/repositories/settings_repository.dart';
+import 'package:lifeostv/data/services/work_enrichment_runner.dart'
+    show workMirrorOf;
+import 'package:lifeostv/data/services/work_sync.dart';
 import 'package:lifeostv/domain/models/app_settings.dart';
 import 'package:lifeostv/main.dart' show sharedPreferencesProvider;
 
@@ -498,7 +504,14 @@ class LanSyncService {
         // both sides converge in a single round trip.
         final incoming = await readLanJson(req);
         await mergeSyncSnapshot(incoming);
-        res.write(jsonEncode(await buildSyncSnapshot()));
+        res.write(
+          jsonEncode({
+            ...await buildSyncSnapshot(worksAfter: incoming['worksWant']),
+            // Tells the caller its works were merged, so it may move its
+            // send cursor (older builds don't send this).
+            'worksAccepted': incoming['works'] is List,
+          }),
+        );
       } else {
         res.statusCode = HttpStatus.notFound;
       }
@@ -581,7 +594,9 @@ class LanSyncService {
     ];
   }
 
-  /// Apply received enrichment rows (insert-or-replace). Returns count.
+  /// Apply received per-stream enrichment rows. Never overwrites: a row
+  /// is added when missing, and an existing one is only filled when it
+  /// has no genres yet (an "unknown" placeholder). Returns rows sent.
   Future<int> _applyEnrichmentRows(List<dynamic> rows) async {
     var n = 0;
     await _db.accountBatch((batch) {
@@ -591,23 +606,38 @@ class LanSyncService {
         final sid = (m['streamId'] as num?)?.toInt();
         final type = m['type'] as String?;
         if (sid == null || type == null) continue;
-        batch.insert(
-          _db.contentEnrichment,
-          ContentEnrichmentCompanion.insert(
-            streamId: sid,
-            type: type,
-            genres: Value(m['genres'] as String?),
-            year: Value((m['year'] as num?)?.toInt()),
-            moodTags: Value(m['mood'] as String?),
-            themes: Value(m['themes'] as String?),
-            contentWarnings: Value(m['warnings'] as String?),
-            ageRating: Value(m['age'] as String?),
-            confidence: Value((m['confidence'] as num?)?.toDouble()),
-            source: Value(m['source'] as String?),
-            updatedAt: Value(DateTime.now()),
-          ),
-          mode: InsertMode.insertOrReplace,
+        final genres = m['genres'] as String?;
+        final row = ContentEnrichmentCompanion.insert(
+          streamId: sid,
+          type: type,
+          genres: Value(genres),
+          year: Value((m['year'] as num?)?.toInt()),
+          moodTags: Value(m['mood'] as String?),
+          themes: Value(m['themes'] as String?),
+          contentWarnings: Value(m['warnings'] as String?),
+          ageRating: Value(m['age'] as String?),
+          confidence: Value((m['confidence'] as num?)?.toDouble()),
+          source: Value(m['source'] as String?),
+          updatedAt: Value(DateTime.now()),
         );
+        if (genres == null || genres.trim().isEmpty) {
+          // An "unknown" placeholder only fills a gap, never a local row.
+          batch.insert(
+            _db.contentEnrichment,
+            row,
+            mode: InsertMode.insertOrIgnore,
+          );
+        } else {
+          batch.insert(
+            _db.contentEnrichment,
+            row,
+            onConflict:
+                DoUpdate<$ContentEnrichmentTable, ContentEnrichmentData>(
+                  (_) => row,
+                  where: (old) => old.genres.isNull() | old.genres.equals(''),
+                ),
+          );
+        }
         n++;
       }
     });
@@ -1407,7 +1437,11 @@ class LanSyncService {
 
   /// Snapshot of favourites + continue-watching, keyed by profile NAME
   /// (ids differ across devices). Used by the two-way `/sync` merge.
-  Future<Map<String, dynamic>> buildSyncSnapshot() async {
+  Future<Map<String, dynamic>> buildSyncSnapshot({
+    Object? worksAfter,
+    Object? worksWant,
+  }) async {
+    final works = await _worksAfter(parseWorkCursor(worksAfter));
     final profiles = await _db.select(_db.profiles).get();
     final idToName = {for (final p in profiles) p.id: p.name};
     final favs = await _db.select(_db.favorites).get();
@@ -1421,6 +1455,14 @@ class LanSyncService {
       ],
       'v': _payloadVersion,
       'contentAccountKey': await _contentAccountKey(),
+      // AI work knowledge: global (not per account), paged by this
+      // device's change cursor, merged field by field on the other side.
+      'works': [for (final w in works) workToWire(w)],
+      'worksCursor': works.isEmpty
+          ? (worksAfter is String ? worksAfter : null)
+          : workCursorOf(works.last),
+      'worksMore': works.length >= workSyncPageSize,
+      'worksWant': ?worksWant,
       // Delete tombstones so a removal propagates instead of the peer
       // re-adding the favourite on the next additive merge.
       'tombstones': [
@@ -1481,6 +1523,9 @@ class LanSyncService {
   /// for a profile name that doesn't exist locally are skipped (we
   /// never auto-create profiles here).
   Future<void> mergeSyncSnapshot(Map<String, dynamic> snap) async {
+    // Work knowledge describes films, not a provider's rows: it is merged
+    // whatever accounts the two devices use.
+    if (snap['works'] is List) await mergeWorks(snap['works'] as List);
     final identity = await _contentAccountKey();
     if (identity == null || snap['contentAccountKey'] != identity) return;
     final account = await (_db.select(
@@ -1728,6 +1773,13 @@ class LanSyncService {
     return synced;
   }
 
+  @visibleForTesting
+  Future<void> handleRequestForTest(HttpRequest req) => _handleRequest(req);
+
+  @visibleForTesting
+  Future<bool> syncWithPeerForTest(SyncPeer peer, String token) =>
+      _syncWithPeer(peer, token);
+
   Future<bool> _syncWithPeer(SyncPeer peer, String token) async {
     final dio = Dio(
       BaseOptions(
@@ -1737,21 +1789,111 @@ class LanSyncService {
         validateStatus: (s) => s != null && s < 500,
       ),
     );
+    final txKey = 'works_tx_${peer.deviceId}';
+    final rxKey = 'works_rx_${peer.deviceId}';
     try {
-      final mine = await buildSyncSnapshot();
-      final res = await dio.postUri<ResponseBody>(
-        Uri.parse('${peer.baseUrl}/sync'),
-        data: jsonEncode(mine),
-        options: Options(responseType: ResponseType.stream),
-      );
-      if (res.statusCode != 200 || res.data == null) return false;
-      await mergeSyncSnapshot(await readLanJson(res.data!.stream));
+      // Several rounds only while either side still has a full page of
+      // work knowledge to send (first sync of a large catalogue).
+      for (var round = 0; round < 12; round++) {
+        final mine = await buildSyncSnapshot(
+          worksAfter: _prefs.getString(txKey),
+          worksWant: _prefs.getString(rxKey),
+        );
+        final res = await dio.postUri<ResponseBody>(
+          Uri.parse('${peer.baseUrl}/sync'),
+          data: jsonEncode(mine),
+          options: Options(responseType: ResponseType.stream),
+        );
+        if (res.statusCode != 200 || res.data == null) return round > 0;
+        final theirs = await readLanJson(res.data!.stream);
+        await mergeSyncSnapshot(theirs);
+        // Cursors move only after both merges succeeded, so a failed
+        // round is simply sent again next time.
+        final sentTo = mine['worksCursor'];
+        if (theirs['worksAccepted'] == true && sentTo is String) {
+          await _prefs.setString(txKey, sentTo);
+        }
+        final gotTo = theirs['worksCursor'];
+        if (gotTo is String) await _prefs.setString(rxKey, gotTo);
+        final more =
+            (theirs['worksAccepted'] == true && mine['worksMore'] == true) ||
+            theirs['worksMore'] == true;
+        if (!more) break;
+      }
       return true;
     } catch (_) {
       return false;
     } finally {
       dio.close(force: true);
     }
+  }
+
+  // ── AI work knowledge ─────────────────────────────────────────────────
+
+  Future<List<WorkEnrichmentData>> _worksAfter(({int at, String key})? cursor) {
+    final q = _db.select(_db.workEnrichment)
+      ..orderBy([
+        (w) => OrderingTerm.asc(w.changedAt),
+        (w) => OrderingTerm.asc(w.workKey),
+      ])
+      ..limit(workSyncPageSize);
+    if (cursor != null) {
+      q.where(
+        (w) =>
+            w.changedAt.isBiggerThanValue(cursor.at) |
+            (w.changedAt.equals(cursor.at) &
+                w.workKey.isBiggerThanValue(cursor.key)),
+      );
+    }
+    return q.get();
+  }
+
+  /// Merges a peer's work rows (see work_sync.dart for the rules) and
+  /// mirrors the changed ones onto this account's streams. Returns how
+  /// many rows changed here.
+  Future<int> mergeWorks(List<dynamic> raw) async {
+    final incoming = <String, WorkEnrichmentData>{};
+    for (final r in raw) {
+      final w = workFromWire(r);
+      if (w == null) continue;
+      final prev = incoming[w.workKey];
+      incoming[w.workKey] = prev == null || compareWork(w, prev) > 0 ? w : prev;
+    }
+    if (incoming.isEmpty) return 0;
+    final lang = _contentLanguage();
+    final mirrors = <WorkMirror>[];
+    var changed = 0;
+    await _db.transaction(() async {
+      var stamp = await nextWorkChangeStamp(_db);
+      final keys = incoming.keys.toList();
+      for (var i = 0; i < keys.length; i += 500) {
+        final chunk = keys.sublist(i, (i + 500).clamp(0, keys.length));
+        final local = {
+          for (final w in await (_db.select(
+            _db.workEnrichment,
+          )..where((t) => t.workKey.isIn(chunk))).get())
+            w.workKey: w,
+        };
+        for (final key in chunk) {
+          final merged = mergeWork(local[key], incoming[key]!);
+          if (merged == null) continue;
+          final row = merged.copyWith(changedAt: stamp++);
+          await _db.into(_db.workEnrichment).insertOnConflictUpdate(row);
+          changed++;
+          final m = workMirrorOf(row, lang);
+          if (m != null) mirrors.add(m);
+        }
+      }
+      await mirrorWorks(_db, mirrors);
+    });
+    if (kDebugMode) debugPrint('[LanSync] works merged: $changed');
+    return changed;
+  }
+
+  String _contentLanguage() {
+    final lang = SettingsRepository(_prefs).loadSettings().language;
+    if (lang != AppLanguage.system) return lang.name;
+    return PlatformDispatcher.instance.locale.languageCode;
   }
 }
 

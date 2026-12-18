@@ -1,4 +1,4 @@
-- New: Settings → AI → Catalogue knowledge. The selected model (Gemini, or the Claude, Codex or Antigravity CLI on desktop) works out each film and series' genres, mood, franchise, content warnings, age rating and a short summary. Start/stop, progress and time left are shown; it waits while something is playing.
-- All copies of the same title (4K, [TR], [DE]…) share one record, so what is learned once applies to every copy and account. The genre filter uses it too.
-- The model doesn't make things up for titles it doesn't know; those are asked again after 30 days.
-- Trailer search no longer drops title words such as "New York" or "It Follows" as if they were tags.
+- AI catalogue knowledge now syncs between paired devices. Genres, mood, franchise and warnings produced on a phone or desktop reach an Android TV that has no AI key, even when the devices use different IPTV accounts.
+- Sync never overwrites another device's data: hand edits always win, the more reliable answer takes precedence, missing fields are filled from the other device, and unchanged data isn't rewritten.
+- The first sync sends a large catalogue in parts; after that only changes travel.
+- The older enrichment sync no longer replaces filled-in data with empty rows.

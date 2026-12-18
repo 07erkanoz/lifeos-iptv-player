@@ -11105,6 +11105,18 @@ class $WorkEnrichmentTable extends WorkEnrichment
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
+  static const VerificationMeta _changedAtMeta = const VerificationMeta(
+    'changedAt',
+  );
+  @override
+  late final GeneratedColumn<int> changedAt = GeneratedColumn<int>(
+    'changed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     workKey,
@@ -11134,6 +11146,7 @@ class $WorkEnrichmentTable extends WorkEnrichment
     schemaVersion,
     deviceId,
     updatedAt,
+    changedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -11333,6 +11346,12 @@ class $WorkEnrichmentTable extends WorkEnrichment
         updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
       );
     }
+    if (data.containsKey('changed_at')) {
+      context.handle(
+        _changedAtMeta,
+        changedAt.isAcceptableOrUnknown(data['changed_at']!, _changedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -11450,6 +11469,10 @@ class $WorkEnrichmentTable extends WorkEnrichment
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
       )!,
+      changedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}changed_at'],
+      )!,
     );
   }
 
@@ -11499,7 +11522,14 @@ class WorkEnrichmentData extends DataClass
   final String? model;
   final int schemaVersion;
   final String? deviceId;
+
+  /// When the knowledge was produced (AI answer or user edit). Travels
+  /// with the row between devices unchanged.
   final DateTime updatedAt;
+
+  /// Local write time in ms (this device's clock), the sync cursor: a
+  /// peer is sent the rows changed since it last heard from us.
+  final int changedAt;
   const WorkEnrichmentData({
     required this.workKey,
     required this.type,
@@ -11528,6 +11558,7 @@ class WorkEnrichmentData extends DataClass
     required this.schemaVersion,
     this.deviceId,
     required this.updatedAt,
+    required this.changedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -11599,6 +11630,7 @@ class WorkEnrichmentData extends DataClass
       map['device_id'] = Variable<String>(deviceId);
     }
     map['updated_at'] = Variable<DateTime>(updatedAt);
+    map['changed_at'] = Variable<int>(changedAt);
     return map;
   }
 
@@ -11669,6 +11701,7 @@ class WorkEnrichmentData extends DataClass
           ? const Value.absent()
           : Value(deviceId),
       updatedAt: Value(updatedAt),
+      changedAt: Value(changedAt),
     );
   }
 
@@ -11705,6 +11738,7 @@ class WorkEnrichmentData extends DataClass
       schemaVersion: serializer.fromJson<int>(json['schemaVersion']),
       deviceId: serializer.fromJson<String?>(json['deviceId']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      changedAt: serializer.fromJson<int>(json['changedAt']),
     );
   }
   @override
@@ -11738,6 +11772,7 @@ class WorkEnrichmentData extends DataClass
       'schemaVersion': serializer.toJson<int>(schemaVersion),
       'deviceId': serializer.toJson<String?>(deviceId),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'changedAt': serializer.toJson<int>(changedAt),
     };
   }
 
@@ -11769,6 +11804,7 @@ class WorkEnrichmentData extends DataClass
     int? schemaVersion,
     Value<String?> deviceId = const Value.absent(),
     DateTime? updatedAt,
+    int? changedAt,
   }) => WorkEnrichmentData(
     workKey: workKey ?? this.workKey,
     type: type ?? this.type,
@@ -11801,6 +11837,7 @@ class WorkEnrichmentData extends DataClass
     schemaVersion: schemaVersion ?? this.schemaVersion,
     deviceId: deviceId.present ? deviceId.value : this.deviceId,
     updatedAt: updatedAt ?? this.updatedAt,
+    changedAt: changedAt ?? this.changedAt,
   );
   WorkEnrichmentData copyWithCompanion(WorkEnrichmentCompanion data) {
     return WorkEnrichmentData(
@@ -11847,6 +11884,7 @@ class WorkEnrichmentData extends DataClass
           : this.schemaVersion,
       deviceId: data.deviceId.present ? data.deviceId.value : this.deviceId,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      changedAt: data.changedAt.present ? data.changedAt.value : this.changedAt,
     );
   }
 
@@ -11879,7 +11917,8 @@ class WorkEnrichmentData extends DataClass
           ..write('model: $model, ')
           ..write('schemaVersion: $schemaVersion, ')
           ..write('deviceId: $deviceId, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('changedAt: $changedAt')
           ..write(')'))
         .toString();
   }
@@ -11913,6 +11952,7 @@ class WorkEnrichmentData extends DataClass
     schemaVersion,
     deviceId,
     updatedAt,
+    changedAt,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -11944,7 +11984,8 @@ class WorkEnrichmentData extends DataClass
           other.model == this.model &&
           other.schemaVersion == this.schemaVersion &&
           other.deviceId == this.deviceId &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.changedAt == this.changedAt);
 }
 
 class WorkEnrichmentCompanion extends UpdateCompanion<WorkEnrichmentData> {
@@ -11975,6 +12016,7 @@ class WorkEnrichmentCompanion extends UpdateCompanion<WorkEnrichmentData> {
   final Value<int> schemaVersion;
   final Value<String?> deviceId;
   final Value<DateTime> updatedAt;
+  final Value<int> changedAt;
   final Value<int> rowid;
   const WorkEnrichmentCompanion({
     this.workKey = const Value.absent(),
@@ -12004,6 +12046,7 @@ class WorkEnrichmentCompanion extends UpdateCompanion<WorkEnrichmentData> {
     this.schemaVersion = const Value.absent(),
     this.deviceId = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.changedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   WorkEnrichmentCompanion.insert({
@@ -12034,6 +12077,7 @@ class WorkEnrichmentCompanion extends UpdateCompanion<WorkEnrichmentData> {
     this.schemaVersion = const Value.absent(),
     this.deviceId = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.changedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : workKey = Value(workKey),
        type = Value(type),
@@ -12066,6 +12110,7 @@ class WorkEnrichmentCompanion extends UpdateCompanion<WorkEnrichmentData> {
     Expression<int>? schemaVersion,
     Expression<String>? deviceId,
     Expression<DateTime>? updatedAt,
+    Expression<int>? changedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -12096,6 +12141,7 @@ class WorkEnrichmentCompanion extends UpdateCompanion<WorkEnrichmentData> {
       if (schemaVersion != null) 'schema_version': schemaVersion,
       if (deviceId != null) 'device_id': deviceId,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (changedAt != null) 'changed_at': changedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -12128,6 +12174,7 @@ class WorkEnrichmentCompanion extends UpdateCompanion<WorkEnrichmentData> {
     Value<int>? schemaVersion,
     Value<String?>? deviceId,
     Value<DateTime>? updatedAt,
+    Value<int>? changedAt,
     Value<int>? rowid,
   }) {
     return WorkEnrichmentCompanion(
@@ -12158,6 +12205,7 @@ class WorkEnrichmentCompanion extends UpdateCompanion<WorkEnrichmentData> {
       schemaVersion: schemaVersion ?? this.schemaVersion,
       deviceId: deviceId ?? this.deviceId,
       updatedAt: updatedAt ?? this.updatedAt,
+      changedAt: changedAt ?? this.changedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -12246,6 +12294,9 @@ class WorkEnrichmentCompanion extends UpdateCompanion<WorkEnrichmentData> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (changedAt.present) {
+      map['changed_at'] = Variable<int>(changedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -12282,6 +12333,7 @@ class WorkEnrichmentCompanion extends UpdateCompanion<WorkEnrichmentData> {
           ..write('schemaVersion: $schemaVersion, ')
           ..write('deviceId: $deviceId, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('changedAt: $changedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -18337,6 +18389,7 @@ typedef $$WorkEnrichmentTableCreateCompanionBuilder =
       Value<int> schemaVersion,
       Value<String?> deviceId,
       Value<DateTime> updatedAt,
+      Value<int> changedAt,
       Value<int> rowid,
     });
 typedef $$WorkEnrichmentTableUpdateCompanionBuilder =
@@ -18368,6 +18421,7 @@ typedef $$WorkEnrichmentTableUpdateCompanionBuilder =
       Value<int> schemaVersion,
       Value<String?> deviceId,
       Value<DateTime> updatedAt,
+      Value<int> changedAt,
       Value<int> rowid,
     });
 
@@ -18512,6 +18566,11 @@ class $$WorkEnrichmentTableFilterComposer
 
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get changedAt => $composableBuilder(
+    column: $table.changedAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -18659,6 +18718,11 @@ class $$WorkEnrichmentTableOrderingComposer
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get changedAt => $composableBuilder(
+    column: $table.changedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$WorkEnrichmentTableAnnotationComposer
@@ -18766,6 +18830,9 @@ class $$WorkEnrichmentTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get changedAt =>
+      $composableBuilder(column: $table.changedAt, builder: (column) => column);
 }
 
 class $$WorkEnrichmentTableTableManager
@@ -18832,6 +18899,7 @@ class $$WorkEnrichmentTableTableManager
                 Value<int> schemaVersion = const Value.absent(),
                 Value<String?> deviceId = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> changedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => WorkEnrichmentCompanion(
                 workKey: workKey,
@@ -18861,6 +18929,7 @@ class $$WorkEnrichmentTableTableManager
                 schemaVersion: schemaVersion,
                 deviceId: deviceId,
                 updatedAt: updatedAt,
+                changedAt: changedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -18892,6 +18961,7 @@ class $$WorkEnrichmentTableTableManager
                 Value<int> schemaVersion = const Value.absent(),
                 Value<String?> deviceId = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> changedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => WorkEnrichmentCompanion.insert(
                 workKey: workKey,
@@ -18921,6 +18991,7 @@ class $$WorkEnrichmentTableTableManager
                 schemaVersion: schemaVersion,
                 deviceId: deviceId,
                 updatedAt: updatedAt,
+                changedAt: changedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

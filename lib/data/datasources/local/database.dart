@@ -113,7 +113,7 @@ class AppDatabase extends _$AppDatabase with AccountQueries {
       super(executor);
 
   @override
-  int get schemaVersion => 31;
+  int get schemaVersion => 32;
 
   @override
   MigrationStrategy get migration =>
@@ -343,6 +343,20 @@ class AppDatabase extends _$AppDatabase with AccountQueries {
             await Migrator(this).addColumn(channels, channels.workKey);
           }
           await Migrator(this).createTable(workEnrichment);
+          // v32 (Faz 2): local change cursor for device sync.
+          final workEnrichColumns = await customSelect(
+            'PRAGMA table_info(work_enrichment)',
+          ).get();
+          if (!workEnrichColumns.any((r) => r.data['name'] == 'changed_at')) {
+            await Migrator(this).addColumn(
+              workEnrichment,
+              workEnrichment.changedAt,
+            );
+          }
+          await customStatement(
+            'CREATE INDEX IF NOT EXISTS idx_work_enrichment_changed '
+            'ON work_enrichment (changed_at, work_key)',
+          );
 
           // Nullable, additive metadata; no primary key changes. Probe also
           // recovers off-fork builds with an already advanced user_version.

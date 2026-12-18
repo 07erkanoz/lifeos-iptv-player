@@ -9,11 +9,26 @@ import 'package:lifeostv/presentation/state/settings_provider.dart';
 
 /// "Catalogue knowledge": a user-started job that asks the selected model
 /// what every film/series is (genres, mood, franchise, warnings, summary).
-class WorkEnrichmentSection extends ConsumerWidget {
+class WorkEnrichmentSection extends ConsumerStatefulWidget {
   const WorkEnrichmentSection({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<WorkEnrichmentSection> createState() =>
+      _WorkEnrichmentSectionState();
+}
+
+class _WorkEnrichmentSectionState extends ConsumerState<WorkEnrichmentSection> {
+  @override
+  void initState() {
+    super.initState();
+    // Counts change when a paired device syncs knowledge in.
+    Future.microtask(
+      () => ref.read(workEnrichmentProvider.notifier).refreshCounts(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final secondary = isDark

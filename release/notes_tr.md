@@ -1,4 +1,4 @@
-- Yeni: Ayarlar → Yapay zeka → Katalog bilgisi. Seçili model (Gemini ya da masaüstünde Claude, Codex, Antigravity CLI) her film ve dizinin türünü, ruh halini, serisini, içerik uyarılarını, yaş sınırını ve kısa özetini çıkarıyor. Başlat/Durdur, ilerleme ve kalan süre gösteriliyor; film oynarken bekliyor.
-- Aynı eserin bütün kopyaları (4K, [TR], [DE]…) tek kaydı paylaşıyor; bir kez öğrenilen bilgi tüm kopyalara ve hesaplara geçiyor. Tür filtresi bu bilgiyi de kullanıyor.
-- Model tanımadığı eser için bilgi uydurmuyor; tanınmayanlar 30 gün sonra yeniden soruluyor.
-- Fragman aramasında "New York", "It Follows" gibi adlardaki kelimeler artık etiket sanılıp silinmiyor.
+- Yapay zekanın ürettiği katalog bilgisi artık eşleştirilmiş cihazlar arasında senkronlanıyor. Telefonda ya da masaüstünde üretilen tür, ruh hali, seri ve uyarı bilgisi yapay zeka anahtarı olmayan Android TV'ye de geçiyor; cihazlar farklı IPTV hesabı kullansa bile.
+- Senkron hiçbir cihazın verisini ezmiyor: elle düzenlenen bilgi her zaman kazanıyor, daha güvenilir yanıt öne geçiyor, eksik alanlar diğer cihazdan tamamlanıyor, değişmeyen veri yeniden yazılmıyor.
+- İlk senkron büyük kataloğu parça parça aktarıyor; sonrasında yalnızca değişenler gidiyor.
+- Eski zenginleştirme senkronu da artık dolu bilgiyi boş veriyle ezmiyor.

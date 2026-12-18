@@ -1803,7 +1803,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get worksNeedsModel => 'Enter a Gemini key or pick a CLI on desktop.';
+  String get worksNeedsModel =>
+      'No model on this device. Knowledge arrives from paired devices through sync; to produce it here too, enter a Gemini key or pick a CLI on desktop.';
 
   @override
   String worksFailed(String reason) {

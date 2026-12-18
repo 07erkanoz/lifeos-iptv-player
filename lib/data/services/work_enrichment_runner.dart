@@ -364,3 +364,33 @@ List<String> _strings(Object? v, int max) {
   }
   return out;
 }
+
+/// Per-stream projection of a stored work, or null when it isn't sure
+/// enough to show (or has no genres).
+WorkMirror? workMirrorOf(WorkEnrichmentData w, String language) {
+  final conf = w.userEdited ? 1.0 : (w.confidence ?? 0);
+  if (conf < WorkEnrichmentController.mirrorConfidence) return null;
+  final ids = [
+    for (final g in (w.genreIds ?? '').split(','))
+      if (canonicalGenreById(g.trim()) != null) g.trim(),
+  ];
+  if (ids.isEmpty) return null;
+  return WorkMirror(
+    workKey: w.workKey,
+    genres: ids.map((g) => canonicalGenreById(g)!.label(language)).join(', '),
+    year: w.year,
+    moods: w.moods,
+    themes: w.themes,
+    warnings: _join(
+      warningLabels(
+        language,
+        violence: w.warnViolence,
+        sex: w.warnSex,
+        language: w.warnLanguage,
+        fear: w.warnFear,
+      ),
+    ),
+    ageRating: w.ageRating,
+    confidence: conf,
+  );
+}
