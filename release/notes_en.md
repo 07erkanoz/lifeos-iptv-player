@@ -1,4 +1,3 @@
-- AI catalogue knowledge now syncs between paired devices. Genres, mood, franchise and warnings produced on a phone or desktop reach an Android TV that has no AI key, even when the devices use different IPTV accounts.
-- Sync never overwrites another device's data: hand edits always win, the more reliable answer takes precedence, missing fields are filled from the other device, and unchanged data isn't rewritten.
-- The first sync sends a large catalogue in parts; after that only changes travel.
-- The older enrichment sync no longer replaces filled-in data with empty rows.
+- On Android phones the AI can now run through Atölye with Claude Code or Codex, no Gemini key needed. Allow it once with Settings → AI → "Connect to Atölye", then pick a model. Search, recommendations, summaries and catalogue knowledge use it.
+- The setting appears only when Atölye is installed on the phone, and the choice switches off by itself if Atölye is removed. It isn't shown on Android TV.
+- Cancelling a request that runs through Atölye also stops the turn in Atölye.

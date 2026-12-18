@@ -3,6 +3,7 @@ package com.lifeostv.lifeostv
 import android.app.PictureInPictureParams
 import android.app.UiModeManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.wifi.WifiManager
@@ -24,6 +25,7 @@ class MainActivity : FlutterActivity() {
     private val PIP_EVENT_CHANNEL = "com.lifeostv.lifeostv/pip_events"
 
     private var pipEventSink: EventChannel.EventSink? = null
+    private val atolye by lazy { AtolyeBridge(this) }
     private var isPlayerActive = false
 
     /// Wi-Fi multicast lock used by DLNA (SSDP M-SEARCH on 239.255.255.250)
@@ -86,6 +88,9 @@ class MainActivity : FlutterActivity() {
                 "installApk" -> {
                     result.success(installApk(call.argument<String>("path")))
                 }
+                // Atölye (Claude Code / Codex in Termux): is it here, and ask it for a key.
+                "atolyeKurulu" -> result.success(atolye.installed())
+                "atolyeBaglan" -> atolye.connect(result)
                 else -> result.notImplemented()
             }
         }
@@ -138,6 +143,12 @@ class MainActivity : FlutterActivity() {
             try { lock.release() } catch (_: Exception) {}
         }
         multicastLock = null
+    }
+
+    @Deprecated("Atölye answers through startActivityForResult")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (atolye.onActivityResult(requestCode, resultCode, data)) return
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun onDestroy() {

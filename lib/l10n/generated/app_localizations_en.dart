@@ -1717,6 +1717,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get aiAtolyeTitle => 'Atölye for AI (Claude Code, Codex)';
+
+  @override
+  String get aiAtolyeDescription =>
+      'The Atölye app on this phone runs Claude Code and Codex in Termux. Connect it and categories, searches and recommendations are made with them; no Gemini key needed. Semantic search, background catalogue enrichment and the assistant\'s tools still need a Gemini key.';
+
+  @override
+  String get aiAtolyeNotInstalled => 'Atölye is not installed on this phone.';
+
+  @override
+  String get aiAtolyeConnect => 'Connect to Atölye';
+
+  @override
+  String get aiAtolyeConnected => 'Connected to Atölye';
+
+  @override
+  String get aiAtolyeDisconnect => 'Disconnect';
+
+  @override
   String get contentLanguagesTitle => 'Content languages';
 
   @override

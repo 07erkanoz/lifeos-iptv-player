@@ -1,4 +1,3 @@
-- Yapay zekanın ürettiği katalog bilgisi artık eşleştirilmiş cihazlar arasında senkronlanıyor. Telefonda ya da masaüstünde üretilen tür, ruh hali, seri ve uyarı bilgisi yapay zeka anahtarı olmayan Android TV'ye de geçiyor; cihazlar farklı IPTV hesabı kullansa bile.
-- Senkron hiçbir cihazın verisini ezmiyor: elle düzenlenen bilgi her zaman kazanıyor, daha güvenilir yanıt öne geçiyor, eksik alanlar diğer cihazdan tamamlanıyor, değişmeyen veri yeniden yazılmıyor.
-- İlk senkron büyük kataloğu parça parça aktarıyor; sonrasında yalnızca değişenler gidiyor.
-- Eski zenginleştirme senkronu da artık dolu bilgiyi boş veriyle ezmiyor.
+- Android telefonda yapay zeka artık Atölye üzerinden Claude Code ya da Codex ile çalışabiliyor; Gemini anahtarı gerekmiyor. Ayarlar → Yapay zeka → "Atölye'ye bağla" ile bir kez izin verilir, sonra model seçilir. Arama, öneriler, özetler ve katalog bilgisi bu modeli kullanır.
+- Bu ayar yalnız telefonda Atölye kuruluysa görünür; Atölye kaldırılırsa seçim kendiliğinden kapanır. Android TV'de görünmez.
+- Atölye üzerinden çalışan bir istek iptal edilince Atölye'deki tur da durduruluyor.

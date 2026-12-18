@@ -3296,6 +3296,42 @@ abstract class AppLocalizations {
   /// **'CLI yanıt vermedi: {reason}'**
   String aiCliTestFailed(String reason);
 
+  /// No description provided for @aiAtolyeTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yapay zekâ için Atölye (Claude Code, Codex)'**
+  String get aiAtolyeTitle;
+
+  /// No description provided for @aiAtolyeDescription.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu telefondaki Atölye uygulaması Claude Code ve Codex\'i Termux\'ta çalıştırır. Bağlarsan kategoriler, aramalar ve öneriler onlarla üretilir; Gemini anahtarı gerekmez. Anlamsal arama, arka plan katalog zenginleştirme ve asistanın araçları için yine Gemini anahtarı gerekir.'**
+  String get aiAtolyeDescription;
+
+  /// No description provided for @aiAtolyeNotInstalled.
+  ///
+  /// In tr, this message translates to:
+  /// **'Atölye bu telefonda kurulu değil.'**
+  String get aiAtolyeNotInstalled;
+
+  /// No description provided for @aiAtolyeConnect.
+  ///
+  /// In tr, this message translates to:
+  /// **'Atölye\'ye bağla'**
+  String get aiAtolyeConnect;
+
+  /// No description provided for @aiAtolyeConnected.
+  ///
+  /// In tr, this message translates to:
+  /// **'Atölye\'ye bağlı'**
+  String get aiAtolyeConnected;
+
+  /// No description provided for @aiAtolyeDisconnect.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bağlantıyı kaldır'**
+  String get aiAtolyeDisconnect;
+
   /// No description provided for @contentLanguagesTitle.
   ///
   /// In tr, this message translates to:

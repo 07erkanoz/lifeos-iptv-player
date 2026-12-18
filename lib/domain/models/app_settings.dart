@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:lifeostv/core/platform_helper.dart';
 
 enum AppThemeMode { system, light, dark }
 enum AppLanguage { system, en, tr, de, fr, es, ar, ru, ku }
@@ -299,13 +300,17 @@ class AppSettings {
   /// showing a disabled state — there's no per-feature "you can do
   /// this if you add a key" nag.
   ///
-  /// Also true on desktop when a coding-agent CLI is selected — it
-  /// answers the same text features without a key.
+  /// Also true when a coding-agent CLI is selected — on desktop the app
+  /// runs it, on an Android phone Atölye does — since it answers the same
+  /// text features without a key. Never on a TV (AI is off there).
   bool get hasAiKey =>
       hasGeminiKey ||
       (aiCliProvider != 'none' &&
           !kIsWeb &&
-          (Platform.isLinux || Platform.isWindows || Platform.isMacOS));
+          (Platform.isLinux ||
+              Platform.isWindows ||
+              Platform.isMacOS ||
+              (Platform.isAndroid && !PlatformHelper.isTV)));
 
   /// Strictly a Gemini key: embeddings, background catalogue enrichment
   /// and the tool-calling assistant can't run through a CLI.

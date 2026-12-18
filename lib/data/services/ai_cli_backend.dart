@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:lifeostv/data/services/ai_atolye.dart';
 import 'package:lifeostv/data/services/ai_operation.dart';
 
 /// Coding-agent CLIs the desktop app can borrow a model from. The user is
@@ -35,9 +36,18 @@ enum AiCliProvider {
   };
 }
 
-/// CLIs only exist on desktop. Phones and TVs keep using the Gemini key.
+/// CLIs run on desktop; on Android, Claude Code and Codex are reached
+/// through Atölye's bridge on the same phone ([AtolyeAi]). TVs keep the
+/// Gemini key (their AI is off anyway).
 bool get aiCliSupported =>
-    !kIsWeb && (Platform.isLinux || Platform.isWindows || Platform.isMacOS);
+    !kIsWeb &&
+    (Platform.isLinux ||
+        Platform.isWindows ||
+        Platform.isMacOS ||
+        Platform.isAndroid);
+
+/// Android: the CLIs are Atölye's, not this device's own.
+bool get aiCliThroughAtolye => !kIsWeb && Platform.isAndroid;
 
 class AiCliBackend {
   AiCliBackend(this.provider, {String? model})
@@ -51,7 +61,8 @@ class AiCliBackend {
   // starting a dozen agents when several features load together.
   static int _running = 0;
   static final List<Completer<void>> _waiting = [];
-  static const int _maxParallel = 2;
+  // On a phone each turn starts a CLI in Termux: one at a time.
+  static int get _maxParallel => aiCliThroughAtolye ? 1 : 2;
 
   static final Map<AiCliProvider, String?> _resolved = {};
 
@@ -61,13 +72,18 @@ class AiCliBackend {
   static Future<String?> locate(AiCliProvider provider) async {
     if (provider == AiCliProvider.none || !aiCliSupported) return null;
     if (_resolved.containsKey(provider)) return _resolved[provider];
+    if (aiCliThroughAtolye) {
+      final ok =
+          AtolyeAi.agents.contains(provider.id) &&
+          (await AtolyeAi.available())[provider.id] == true;
+      return _resolved[provider] = ok ? 'atolye' : null;
+    }
     final name = provider.command;
     String? found;
     try {
-      final r = await Process.run(
-        Platform.isWindows ? 'where' : 'which',
-        [name],
-      );
+      final r = await Process.run(Platform.isWindows ? 'where' : 'which', [
+        name,
+      ]);
       if (r.exitCode == 0) {
         final lines = (r.stdout as String)
             .split(RegExp(r'\r?\n'))
@@ -78,8 +94,10 @@ class AiCliBackend {
         // Windows can actually start.
         found = Platform.isWindows
             ? lines.firstWhere(
-                (l) => RegExp(r'\.(exe|cmd|bat)$', caseSensitive: false)
-                    .hasMatch(l),
+                (l) => RegExp(
+                  r'\.(exe|cmd|bat)$',
+                  caseSensitive: false,
+                ).hasMatch(l),
                 orElse: () => lines.isEmpty ? '' : lines.first,
               )
             : (lines.isEmpty ? null : lines.first);
@@ -120,7 +138,10 @@ class AiCliBackend {
       if (p != AiCliProvider.none) p: await locate(p) != null,
   };
 
-  static void resetDetection() => _resolved.clear();
+  static void resetDetection() {
+    _resolved.clear();
+    if (aiCliThroughAtolye) unawaited(AtolyeAi.available(refresh: true));
+  }
 
   /// Runs one turn and returns the model's text. Throws
   /// [AiRequestException] on any failure so callers fall back exactly as
@@ -129,6 +150,14 @@ class AiCliBackend {
     String prompt, {
     Duration timeout = const Duration(seconds: 60),
   }) async {
+    if (aiCliThroughAtolye) {
+      await _acquire();
+      try {
+        return await _viaAtolye(prompt, timeout);
+      } finally {
+        _release();
+      }
+    }
     final exe = await locate(provider);
     if (exe == null) throw const AiRequestException('cli_missing');
     await _acquire();
@@ -137,6 +166,56 @@ class AiCliBackend {
     } finally {
       _release();
     }
+  }
+
+  /// One turn in Atölye (Android): same answer, same failure codes.
+  Future<String> _viaAtolye(String prompt, Duration timeout) async {
+    final operation = AiOperation.current;
+    operation?.checkActive();
+    if (!AtolyeAi.agents.contains(provider.id)) {
+      throw const AiRequestException('cli_missing');
+    }
+    final String text;
+    try {
+      text = await AtolyeAi.ask(
+        provider.id,
+        prompt,
+        model: model,
+        // Termux starts the CLI cold: give it longer than desktop.
+        timeout: timeout + const Duration(seconds: 30),
+        cancel: operation?.cancelToken.whenCancel.then((_) {}),
+      );
+    } on AtolyeFailure catch (e) {
+      final low = e.message.toLowerCase();
+      final reason = e.unlinked
+          ? 'atolye_not_linked'
+          : e.message == 'cancelled'
+          ? 'cancelled'
+          : e.message == 'bridge_unreachable'
+          ? 'atolye_unreachable'
+          : e.message == 'timeout'
+          ? 'timeout'
+          : low.contains('login') ||
+                low.contains('giriş') ||
+                low.contains('authenticat')
+          ? 'authentication'
+          : low.contains('limit') ||
+                low.contains('kota') ||
+                low.contains('quota')
+          ? 'quota'
+          : e.message == 'empty_response'
+          ? 'empty_response'
+          : 'atolye';
+      operation?.errorCode ??= reason;
+      throw AiRequestException(reason);
+    }
+    operation?.checkActive();
+    final cleaned = stripFences(text);
+    if (cleaned.isEmpty) {
+      operation?.errorCode ??= 'empty_response';
+      throw const AiRequestException('empty_response');
+    }
+    return cleaned;
   }
 
   static Future<void> _acquire() async {
@@ -218,8 +297,8 @@ class AiCliBackend {
     }
 
     final shell =
-        Platform.isWindows && RegExp(r'\.(cmd|bat)$', caseSensitive: false)
-            .hasMatch(exe);
+        Platform.isWindows &&
+        RegExp(r'\.(cmd|bat)$', caseSensitive: false).hasMatch(exe);
     final Process process;
     try {
       process = await Process.start(
@@ -341,7 +420,8 @@ class AiCliBackend {
     if (contents is List) {
       final turns = [
         for (final c in contents)
-          if (c is Map) (role: c['role'] as String?, text: _partsText(c['parts'])),
+          if (c is Map)
+            (role: c['role'] as String?, text: _partsText(c['parts'])),
       ].where((t) => t.text.trim().isNotEmpty).toList();
       if (turns.length == 1) {
         buf

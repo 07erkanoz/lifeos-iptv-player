@@ -124,6 +124,8 @@
     </application>
     <!-- Required for text processing -->
     <queries>
+        <!-- Atölye: AI features through Claude Code / Codex on this phone -->
+        <package android:name="tr.com.lifeos.atolye" />
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

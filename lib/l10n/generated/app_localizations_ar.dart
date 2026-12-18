@@ -1712,6 +1712,25 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get aiAtolyeTitle => 'Yapay zekâ için Atölye (Claude Code, Codex)';
+
+  @override
+  String get aiAtolyeDescription =>
+      'Bu telefondaki Atölye uygulaması Claude Code ve Codex\'i Termux\'ta çalıştırır. Bağlarsan kategoriler, aramalar ve öneriler onlarla üretilir; Gemini anahtarı gerekmez. Anlamsal arama, arka plan katalog zenginleştirme ve asistanın araçları için yine Gemini anahtarı gerekir.';
+
+  @override
+  String get aiAtolyeNotInstalled => 'Atölye bu telefonda kurulu değil.';
+
+  @override
+  String get aiAtolyeConnect => 'Atölye\'ye bağla';
+
+  @override
+  String get aiAtolyeConnected => 'Atölye\'ye bağlı';
+
+  @override
+  String get aiAtolyeDisconnect => 'Bağlantıyı kaldır';
+
+  @override
   String get contentLanguagesTitle => 'İçerik dilleri';
 
   @override

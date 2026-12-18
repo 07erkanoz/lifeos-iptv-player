@@ -2132,10 +2132,8 @@ class _AiAssistantSectionState extends ConsumerState<_AiAssistantSection> {
         ),
         const SizedBox(height: 20),
 
-        if (aiCliSupported) ...[
-          const AiCliSection(),
-          const SizedBox(height: 20),
-        ],
+        // TVs have no AI (geminiServiceProvider is off there).
+        if (aiCliSupported && !PlatformHelper.isTV) const AiCliSection(),
         const WorkEnrichmentSection(),
         const SizedBox(height: 20),
 
