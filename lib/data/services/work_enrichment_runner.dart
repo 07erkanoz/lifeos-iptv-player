@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart';
@@ -7,9 +8,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lifeostv/core/playback_signal.dart';
 import 'package:lifeostv/data/datasources/local/database.dart';
 import 'package:lifeostv/data/repositories/content_repository.dart';
+import 'package:lifeostv/data/services/ai_cli_backend.dart';
 import 'package:lifeostv/data/services/ai_operation.dart';
 import 'package:lifeostv/data/services/gemini_service.dart';
 import 'package:lifeostv/data/services/lan_sync_service.dart';
+import 'package:lifeostv/data/services/tmdb_service.dart';
 import 'package:lifeostv/presentation/state/content_language_provider.dart';
 import 'package:lifeostv/presentation/state/locale_provider.dart';
 import 'package:lifeostv/utils/genre_catalog.dart';
@@ -25,7 +28,11 @@ class WorkEnrichmentState {
     this.addedThisRun = 0,
     this.error,
     this.secondsPerWork,
+    this.stage,
   });
+
+  /// 'tmdb' or 'ai' while running.
+  final String? stage;
 
   final bool running;
 
@@ -54,13 +61,16 @@ class WorkEnrichmentState {
     String? error,
     bool clearError = false,
     double? secondsPerWork,
+    bool clearPace = false,
+    String? stage,
   }) => WorkEnrichmentState(
     running: running ?? this.running,
     done: done ?? this.done,
     total: total ?? this.total,
     addedThisRun: addedThisRun ?? this.addedThisRun,
     error: clearError ? null : (error ?? this.error),
-    secondsPerWork: secondsPerWork ?? this.secondsPerWork,
+    secondsPerWork: clearPace ? null : (secondsPerWork ?? this.secondsPerWork),
+    stage: stage ?? this.stage,
   );
 }
 
@@ -73,7 +83,7 @@ class WorkEnrichmentController extends Notifier<WorkEnrichmentState> {
   static const double mirrorConfidence = 0.65;
 
   bool _stopRequested = false;
-  AiOperation? _op;
+  List<AiOperation> _ops = const [];
 
   @override
   WorkEnrichmentState build() {
@@ -94,18 +104,109 @@ class WorkEnrichmentController extends Notifier<WorkEnrichmentState> {
 
   void stop() {
     _stopRequested = true;
-    _op?.cancel();
+    for (final op in _ops) {
+      op.cancel();
+    }
+  }
+
+  /// Looks every not-yet-known work up on TMDB, a few at a time. Misses
+  /// are stored as unknown with model 'tmdb' so the AI stage picks them.
+  Future<void> _tmdbStage(
+    TmdbService tmdb,
+    ContentRepository repo,
+    String lang,
+    Set<String> languages,
+    String? deviceId,
+  ) async {
+    const batch = 40;
+    const parallel = 8;
+    var networkFailures = 0;
+    while (!_stopRequested && ref.mounted) {
+      if (playbackActiveNotifier.value) {
+        await Future<void>.delayed(const Duration(seconds: 5));
+        continue;
+      }
+      final pending = await repo.pendingWorks(
+        limit: batch,
+        languages: languages,
+      );
+      if (pending.isEmpty) return;
+      final started = DateTime.now();
+      final results = <Map<String, dynamic>>[];
+      final failed = <int>{};
+      var unauthorized = false;
+      var next = 0;
+      Future<void> lane() async {
+        while (next < pending.length && !_stopRequested && !unauthorized) {
+          final i = next++;
+          try {
+            final r = await tmdb.lookup(i, pending[i], language: lang);
+            if (r != null) results.add(r);
+          } on TmdbUnavailable catch (e) {
+            failed.add(i);
+            // A refused token will not start working: stop at once.
+            if (e.reason == 'unauthorized') unauthorized = true;
+          } catch (_) {
+            failed.add(i);
+          }
+        }
+      }
+
+      await Future.wait([for (var k = 0; k < parallel; k++) lane()]);
+      if (_stopRequested || !ref.mounted) return;
+      if (unauthorized) {
+        state = state.copyWith(error: 'tmdb');
+        return;
+      }
+      if (failed.length == pending.length) {
+        // Offline or TMDB down: stop instead of marking everything unknown.
+        if (++networkFailures >= 3) {
+          state = state.copyWith(error: 'tmdb');
+          return;
+        }
+        await Future<void>.delayed(Duration(seconds: 10 * networkFailures));
+        continue;
+      }
+      networkFailures = 0;
+      final parsed = parseWorkResults(
+        pending,
+        results,
+        language: lang,
+        model: 'tmdb',
+        deviceId: deviceId,
+      );
+      // A lookup that failed on the network is retried later, not marked
+      // unknown (parseWorkResults gives one row per asked work, in order).
+      final works = [
+        for (var i = 0; i < parsed.works.length; i++)
+          if (!failed.contains(i)) parsed.works[i],
+      ];
+      await repo.storeWorkKnowledge(works, parsed.mirrors);
+      if (!ref.mounted) return;
+      final took = DateTime.now().difference(started).inMilliseconds / 1000;
+      state = state.copyWith(
+        addedThisRun: state.addedThisRun + parsed.identified,
+        secondsPerWork: took / pending.length,
+      );
+      await refreshCounts();
+    }
   }
 
   Future<void> start() async {
     if (state.running) return;
     final gemini = ref.read(geminiServiceProvider);
-    if (gemini == null) {
+    final tmdb = ref.read(tmdbServiceProvider);
+    if (gemini == null && tmdb == null) {
       state = state.copyWith(error: 'no_key');
       return;
     }
     _stopRequested = false;
-    state = state.copyWith(running: true, addedThisRun: 0, clearError: true);
+    state = state.copyWith(
+      running: true,
+      addedThisRun: 0,
+      clearError: true,
+      stage: tmdb != null ? 'tmdb' : 'ai',
+    );
     final repo = ref.read(contentRepositoryProvider);
     final lang = ref.read(resolvedLocaleProvider).languageCode;
     final languages = ref.read(contentLanguagesProvider);
@@ -113,55 +214,95 @@ class WorkEnrichmentController extends Notifier<WorkEnrichmentState> {
     try {
       deviceId = ref.read(lanSyncServiceProvider).deviceId;
     } catch (_) {}
-    final batchSize = gemini.usesCli ? 40 : 20;
+    // A phone (Atölye) pays a cold CLI start per turn: fewer, larger turns.
+    final batchSize = gemini == null || !gemini.usesCli
+        ? 20
+        : aiCliThroughAtolye
+        ? 60
+        : 40;
+    // Turns run side by side (the CLI backend caps how many at once).
+    final lanes = gemini?.bulkLanes ?? 1;
     var failures = 0;
     try {
       await repo.refreshWorkKeys();
       await refreshCounts();
-      while (!_stopRequested && ref.mounted) {
+      // 1. TMDB: free and fast; knows most films and series.
+      if (tmdb != null) {
+        await _tmdbStage(tmdb, repo, lang, languages, deviceId);
+      }
+      // 2. The AI only for what TMDB could not find.
+      if (gemini != null && state.error == null && ref.mounted) {
+        state = state.copyWith(stage: 'ai', clearPace: true);
+      }
+      while (gemini != null &&
+          state.error == null &&
+          !_stopRequested &&
+          ref.mounted) {
         if (playbackActiveNotifier.value) {
           await Future<void>.delayed(const Duration(seconds: 5));
           continue;
         }
         final pending = await repo.pendingWorks(
-          limit: batchSize,
+          limit: batchSize * lanes,
           languages: languages,
+          tmdbMisses: tmdb != null,
         );
         if (pending.isEmpty) break;
         final started = DateTime.now();
-        final op = _op = AiOperation();
-        final results = await op.run(
-          () => gemini.enrichWorksBatch([
-            for (var i = 0; i < pending.length; i++) workPrompt(i, pending[i]),
-          ], targetLanguage: lang),
-        );
-        _op = null;
+        final chunks = [
+          for (var i = 0; i < pending.length; i += batchSize)
+            pending.sublist(i, math.min(i + batchSize, pending.length)),
+        ];
+        final ops = _ops = [for (final _ in chunks) AiOperation()];
+        final results = await Future.wait([
+          for (var c = 0; c < chunks.length; c++)
+            ops[c].run(
+              () => gemini.enrichWorksBatch([
+                for (var i = 0; i < chunks[c].length; i++)
+                  workPrompt(i, chunks[c][i]),
+              ], targetLanguage: lang),
+            ),
+        ]);
+        _ops = const [];
         if (_stopRequested || !ref.mounted) break;
-        if (results == null) {
+        // A failed chunk stays pending and comes back next round; only a
+        // round where every chunk failed counts toward giving up.
+        if (results.every((r) => r == null)) {
           failures++;
           if (failures >= 3) {
-            state = state.copyWith(error: op.errorCode ?? 'failed');
+            state = state.copyWith(
+              error:
+                  ops.map((o) => o.errorCode).nonNulls.firstOrNull ?? 'failed',
+            );
             break;
           }
           await Future<void>.delayed(Duration(seconds: 10 * failures));
           continue;
         }
         failures = 0;
-        final parsed = parseWorkResults(
-          pending,
-          results,
-          language: lang,
-          model: gemini.modelLabel,
-          deviceId: deviceId,
-        );
-        await repo.storeWorkKnowledge(parsed.works, parsed.mirrors);
+        var identified = 0;
+        var handled = 0;
+        for (var c = 0; c < chunks.length; c++) {
+          final res = results[c];
+          if (res == null) continue;
+          final parsed = parseWorkResults(
+            chunks[c],
+            res,
+            language: lang,
+            model: gemini.bulkModelLabel,
+            deviceId: deviceId,
+          );
+          await repo.storeWorkKnowledge(parsed.works, parsed.mirrors);
+          identified += parsed.identified;
+          handled += chunks[c].length;
+        }
         if (!ref.mounted) return;
         final took = DateTime.now().difference(started).inMilliseconds / 1000;
         state = state.copyWith(
-          addedThisRun: state.addedThisRun + parsed.identified,
-          done: state.done + pending.length,
-          secondsPerWork: took / pending.length,
+          addedThisRun: state.addedThisRun + identified,
+          secondsPerWork: took / handled,
         );
+        await refreshCounts();
       }
     } catch (e) {
       if (kDebugMode) debugPrint('[works] enrichment failed: $e');

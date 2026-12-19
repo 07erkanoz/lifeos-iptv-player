@@ -1,3 +1,4 @@
-- Yapay zeka ayarları yenilendi: Claude Code, Codex ve Antigravity için model ve düşünme düzeyi (efor) artık listeden seçiliyor. Listeler CLI'ın kendisinden canlı okunur; her CLI'ın seçimi ayrı kaydedilir, CLI değiştirip geri dönünce seçiminiz geri gelir.
-- Seçilen efor her CLI'a doğru biçimde iletilir (Claude --effort, Codex reasoning effort, Antigravity model düzeyi, Android'de Atölye).
-- Yeni açılış animasyonu: sinematik koyu arka plan, kendini çizen logo, enerji hatları ve ışık efektleri. Her ekranda (telefon, TV, 4K monitör) ekrana orantılı ve tam netlikte; artık Android TV'de de hareketli.
+- Katalog bilgisi artık TMDB'den: her film ve dizinin türü, yönetmeni, oyuncuları, serisi ve serideki sırası, yaş sınırı ve Türkçe özeti ücretsiz ve dakikalar içinde gelir. Yapay zekâ yalnız TMDB'de bulunamayan yapımlar için çalışır.
+- Toplu işler için ayrı model ve efor seçimi (varsayılan hızlı: Claude Sonnet · Düşük); asistan kendi seçiminizi kullanmaya devam eder.
+- Android (Atölye): asistan ve arama artık arka plandaki katalog işinin arkasında beklemez; köprüye tek bağlantı açık tutulur ve Atölye'nin yeni yalın tek tur yolu varsa o kullanılır, yanıtlar çok daha hızlı gelir.
+- "Asistana ulaşılamadı" hatası veren kısa bekleme süreleri telefonda uzatıldı.

@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:lifeostv/core/platform_helper.dart';
 
 enum AppThemeMode { system, light, dark }
+
 enum AppLanguage { system, en, tr, de, fr, es, ar, ru, ku }
+
 enum StreamQuality { auto, high, medium, low }
 
 class AppSettings {
@@ -88,11 +90,17 @@ class AppSettings {
   String? get aiCliModel => aiCliChoices['$aiCliProvider.model'];
   String? get aiCliEffort => aiCliChoices['$aiCliProvider.effort'];
 
+  // Bulk jobs (catalogue knowledge) have their own pick; missing = the
+  // fast default of that CLI (aiCliBulkDefault).
+  String? get aiCliBulkModel => aiCliChoices['$aiCliProvider.bulkModel'];
+  String? get aiCliBulkEffort => aiCliChoices['$aiCliProvider.bulkEffort'];
+
   /// [provider]'s model and effort replaced (null/empty = its default).
   AppSettings withAiCliChoice(
     String provider, {
     required String? model,
     required String? effort,
+    bool bulk = false,
   }) {
     final next = Map<String, String>.of(aiCliChoices);
     void put(String key, String? v) {
@@ -104,8 +112,8 @@ class AppSettings {
       }
     }
 
-    put('$provider.model', model);
-    put('$provider.effort', effort);
+    put('$provider.${bulk ? 'bulkModel' : 'model'}', model);
+    put('$provider.${bulk ? 'bulkEffort' : 'effort'}', effort);
     return copyWith(aiCliChoices: next);
   }
 
@@ -276,16 +284,17 @@ class AppSettings {
       streamQuality: streamQuality ?? this.streamQuality,
       autoNextEpisode: autoNextEpisode ?? this.autoNextEpisode,
       epgPastDays: epgPastDays ?? this.epgPastDays,
-      parentalControlEnabled: parentalControlEnabled ?? this.parentalControlEnabled,
+      parentalControlEnabled:
+          parentalControlEnabled ?? this.parentalControlEnabled,
       parentalPin: parentalPin ?? this.parentalPin,
       autoHideAdult: autoHideAdult ?? this.autoHideAdult,
-      continueWatchingEnabled: continueWatchingEnabled ?? this.continueWatchingEnabled,
+      continueWatchingEnabled:
+          continueWatchingEnabled ?? this.continueWatchingEnabled,
       showSkipIntroButton: showSkipIntroButton ?? this.showSkipIntroButton,
       introSkipDefaultSeconds:
           introSkipDefaultSeconds ?? this.introSkipDefaultSeconds,
       showTrailer: showTrailer ?? this.showTrailer,
-      tasteWizardCompleted:
-          tasteWizardCompleted ?? this.tasteWizardCompleted,
+      tasteWizardCompleted: tasteWizardCompleted ?? this.tasteWizardCompleted,
       lastDigestDismissedAt:
           lastDigestDismissedAt ?? this.lastDigestDismissedAt,
       opensubtitlesApiKey: opensubtitlesApiKey ?? this.opensubtitlesApiKey,
@@ -295,12 +304,15 @@ class AppSettings {
       aiCliProvider: aiCliProvider ?? this.aiCliProvider,
       aiCliChoices: aiCliChoices ?? this.aiCliChoices,
       contentLanguages: contentLanguages ?? this.contentLanguages,
-      subtitlePreferredLanguage: subtitlePreferredLanguage ?? this.subtitlePreferredLanguage,
+      subtitlePreferredLanguage:
+          subtitlePreferredLanguage ?? this.subtitlePreferredLanguage,
       subtitleFontSize: subtitleFontSize ?? this.subtitleFontSize,
       subtitleColor: subtitleColor ?? this.subtitleColor,
       subtitleBold: subtitleBold ?? this.subtitleBold,
-      subtitleBackgroundEnabled: subtitleBackgroundEnabled ?? this.subtitleBackgroundEnabled,
-      lastPlayerAudioLanguage: lastPlayerAudioLanguage ?? this.lastPlayerAudioLanguage,
+      subtitleBackgroundEnabled:
+          subtitleBackgroundEnabled ?? this.subtitleBackgroundEnabled,
+      lastPlayerAudioLanguage:
+          lastPlayerAudioLanguage ?? this.lastPlayerAudioLanguage,
       lastPlayerAudioTitle: lastPlayerAudioTitle ?? this.lastPlayerAudioTitle,
       lastPlayerSubtitleLanguage: clearLastPlayerSubtitleLanguage
           ? null
@@ -310,8 +322,7 @@ class AppSettings {
           : (lastPlayerSubtitleTitle ?? this.lastPlayerSubtitleTitle),
       defaultAccountId: defaultAccountId ?? this.defaultAccountId,
       fullscreenMode: fullscreenMode ?? this.fullscreenMode,
-      heroTrailerOnMobile:
-          heroTrailerOnMobile ?? this.heroTrailerOnMobile,
+      heroTrailerOnMobile: heroTrailerOnMobile ?? this.heroTrailerOnMobile,
       autoSyncEnabled: autoSyncEnabled ?? this.autoSyncEnabled,
       catalogEnrichmentEnabled:
           catalogEnrichmentEnabled ?? this.catalogEnrichmentEnabled,

@@ -685,7 +685,7 @@
   "updateNeedsPermission": "Bu uygulamanın kurulum yapmasına izin verin, sonra yeniden \"İndir ve kur\"a basın.",
   "updateLinuxStore": "Linux'ta güncellemeyi LifeOS Mağaza ya da paket yöneticisi kurar.",
   "worksTitle": "Katalog bilgisi (yapay zeka)",
-  "worksDescription": "Seçili model her film ve dizinin türünü, ruh halini, serisini, içerik uyarılarını ve kısa özetini çıkarır. Aynı eserin tüm kopyaları (4K, [TR], [DE]) tek kaydı paylaşır; tür filtresi, öneriler ve arama bu bilgiyi kullanır.",
+  "worksDescription": "Her film ve dizinin türü, yönetmeni, oyuncuları, serisi, yaş sınırı ve özeti TMDB'den alınır (ücretsiz ve hızlı). TMDB'de bulunamayanları seçili yapay zekâ tamamlar. Aynı eserin tüm kopyaları (4K, [TR], [DE]) tek kaydı paylaşır; tür filtresi, öneriler ve arama bu bilgiyi kullanır.",
   "worksProgress": "{done} / {total} eser",
   "@worksProgress": { "placeholders": { "done": { "type": "int" }, "total": { "type": "int" } } },
   "worksRemaining": "kalan ~{time}",
@@ -739,5 +739,15 @@
   "aiCliModelsAtolyeOld": "Atölye model listesini paylaşmıyor; Atölye'yi güncelleyince liste gelir.",
   "aiCliModelNotListed": "{name} (listede yok)",
   "@aiCliModelNotListed": {"placeholders": {"name": {"type": "String"}}},
-  "aiCliEffortNeedsModel": "Antigravity'de düşünme düzeyi seçmek için önce bir model seçin."
+  "aiCliEffortNeedsModel": "Antigravity'de düşünme düzeyi seçmek için önce bir model seçin.",
+  "aiCliBulkTitle": "Toplu işler (katalog bilgisi)",
+  "aiCliBulkHint": "Binlerce yapım tek tek işlenir; burada hızlı bir model ve düşük efor işi saatler yerine dakikalara indirir. Asistan yukarıdaki seçimi kullanmaya devam eder.",
+  "aiCliBulkFast": "Hızlı ({name})",
+  "@aiCliBulkFast": {"placeholders": {"name": {"type": "String"}}},
+  "worksSourceTmdb": "Kaynak: TMDB",
+  "worksSourceTmdbAi": "Kaynak: TMDB · bulunamayanlar: {source}",
+  "@worksSourceTmdbAi": {"placeholders": {"source": {"type": "String"}}},
+  "worksStageTmdb": "TMDB'den alınıyor",
+  "worksStageAi": "Bulunamayanlar yapay zekâ ile tamamlanıyor",
+  "worksTmdbFailed": "TMDB'ye ulaşılamadı; internet bağlantısını kontrol edip yeniden deneyin."
 }

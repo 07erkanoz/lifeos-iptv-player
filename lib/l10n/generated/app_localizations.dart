@@ -3425,7 +3425,7 @@ abstract class AppLocalizations {
   /// No description provided for @worksDescription.
   ///
   /// In tr, this message translates to:
-  /// **'Seçili model her film ve dizinin türünü, ruh halini, serisini, içerik uyarılarını ve kısa özetini çıkarır. Aynı eserin tüm kopyaları (4K, [TR], [DE]) tek kaydı paylaşır; tür filtresi, öneriler ve arama bu bilgiyi kullanır.'**
+  /// **'Her film ve dizinin türü, yönetmeni, oyuncuları, serisi, yaş sınırı ve özeti TMDB\'den alınır (ücretsiz ve hızlı). TMDB\'de bulunamayanları seçili yapay zekâ tamamlar. Aynı eserin tüm kopyaları (4K, [TR], [DE]) tek kaydı paylaşır; tür filtresi, öneriler ve arama bu bilgiyi kullanır.'**
   String get worksDescription;
 
   /// No description provided for @worksProgress.
@@ -3679,6 +3679,54 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Antigravity\'de düşünme düzeyi seçmek için önce bir model seçin.'**
   String get aiCliEffortNeedsModel;
+
+  /// No description provided for @aiCliBulkTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Toplu işler (katalog bilgisi)'**
+  String get aiCliBulkTitle;
+
+  /// No description provided for @aiCliBulkHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Binlerce yapım tek tek işlenir; burada hızlı bir model ve düşük efor işi saatler yerine dakikalara indirir. Asistan yukarıdaki seçimi kullanmaya devam eder.'**
+  String get aiCliBulkHint;
+
+  /// No description provided for @aiCliBulkFast.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hızlı ({name})'**
+  String aiCliBulkFast(String name);
+
+  /// No description provided for @worksSourceTmdb.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaynak: TMDB'**
+  String get worksSourceTmdb;
+
+  /// No description provided for @worksSourceTmdbAi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaynak: TMDB · bulunamayanlar: {source}'**
+  String worksSourceTmdbAi(String source);
+
+  /// No description provided for @worksStageTmdb.
+  ///
+  /// In tr, this message translates to:
+  /// **'TMDB\'den alınıyor'**
+  String get worksStageTmdb;
+
+  /// No description provided for @worksStageAi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bulunamayanlar yapay zekâ ile tamamlanıyor'**
+  String get worksStageAi;
+
+  /// No description provided for @worksTmdbFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'TMDB\'ye ulaşılamadı; internet bağlantısını kontrol edip yeniden deneyin.'**
+  String get worksTmdbFailed;
 }
 
 class _AppLocalizationsDelegate

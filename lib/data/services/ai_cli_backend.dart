@@ -24,8 +24,19 @@ enum AiCliProvider {
     (p) => p.id == id,
     orElse: () => AiCliProvider.none,
   );
-
 }
+
+/// Model and effort for bulk jobs (catalogue knowledge, thousands of
+/// titles) when the user has not picked one: tagging titles needs no
+/// top model, and the largest one at medium effort made a 30k catalogue
+/// an 18-hour job on a phone. null = the CLI's own default.
+({String? model, String? effort}) aiCliBulkDefault(AiCliProvider p) =>
+    switch (p) {
+      AiCliProvider.claude => (model: 'sonnet', effort: 'low'),
+      AiCliProvider.codex => (model: null, effort: 'low'),
+      AiCliProvider.antigravity => (model: null, effort: null),
+      AiCliProvider.none => (model: null, effort: null),
+    };
 
 /// CLIs run on desktop; on Android, Claude Code and Codex are reached
 /// through Atölye's bridge on the same phone ([AtolyeAi]). TVs keep the
@@ -41,13 +52,21 @@ bool get aiCliSupported =>
 bool get aiCliThroughAtolye => !kIsWeb && Platform.isAndroid;
 
 class AiCliBackend {
-  AiCliBackend(this.provider, {String? model, String? effort})
-    : model = (model == null || model.trim().isEmpty) ? null : model.trim(),
-      effort = (effort == null || effort.trim().isEmpty)
-          ? null
-          : effort.trim();
+  AiCliBackend(
+    this.provider, {
+    String? model,
+    String? effort,
+    this.bulk = false,
+  }) : model = (model == null || model.trim().isEmpty) ? null : model.trim(),
+       effort = (effort == null || effort.trim().isEmpty)
+           ? null
+           : effort.trim();
 
   final AiCliProvider provider;
+
+  /// Bulk jobs (catalogue knowledge) wait in their own queue, so a chat
+  /// or a search never waits minutes behind them.
+  final bool bulk;
 
   /// null = the CLI's own default model / effort.
   final String? model;
@@ -65,10 +84,17 @@ class AiCliBackend {
   // Each turn is a whole process (≈4–8 s, a few hundred MB for the Node
   // CLIs). Two at a time keeps the dashboard rails moving without
   // starting a dozen agents when several features load together.
-  static int _running = 0;
-  static final List<Completer<void>> _waiting = [];
-  // On a phone each turn starts a CLI in Termux: one at a time.
-  static int get _maxParallel => aiCliThroughAtolye ? 1 : 2;
+  static final Map<bool, int> _running = {false: 0, true: 0};
+  static final Map<bool, List<Completer<void>>> _waiting = {
+    false: [],
+    true: [],
+  };
+  // Interactive: two at once. Bulk: two on desktop, one on a phone, where
+  // each turn is a CLI in Termux next to the interactive ones.
+  static int _maxParallel(bool bulk) => bulk && aiCliThroughAtolye ? 1 : 2;
+
+  /// Bulk turns that can run at once (bulk jobs split their work this wide).
+  static int get maxParallel => _maxParallel(true);
 
   static final Map<AiCliProvider, String?> _resolved = {};
 
@@ -157,20 +183,20 @@ class AiCliBackend {
     Duration timeout = const Duration(seconds: 60),
   }) async {
     if (aiCliThroughAtolye) {
-      await _acquire();
+      await _acquire(bulk);
       try {
         return await _viaAtolye(prompt, timeout);
       } finally {
-        _release();
+        _release(bulk);
       }
     }
     final exe = await locate(provider);
     if (exe == null) throw const AiRequestException('cli_missing');
-    await _acquire();
+    await _acquire(bulk);
     try {
       return await _run(exe, prompt, timeout);
     } finally {
-      _release();
+      _release(bulk);
     }
   }
 
@@ -225,21 +251,22 @@ class AiCliBackend {
     return cleaned;
   }
 
-  static Future<void> _acquire() async {
-    if (_running < _maxParallel) {
-      _running++;
+  static Future<void> _acquire(bool bulk) async {
+    if (_running[bulk]! < _maxParallel(bulk)) {
+      _running[bulk] = _running[bulk]! + 1;
       return;
     }
     final c = Completer<void>();
-    _waiting.add(c);
+    _waiting[bulk]!.add(c);
     await c.future;
   }
 
-  static void _release() {
-    if (_waiting.isNotEmpty) {
-      _waiting.removeAt(0).complete();
+  static void _release(bool bulk) {
+    final waiting = _waiting[bulk]!;
+    if (waiting.isNotEmpty) {
+      waiting.removeAt(0).complete();
     } else {
-      _running--;
+      _running[bulk] = _running[bulk]! - 1;
     }
   }
 

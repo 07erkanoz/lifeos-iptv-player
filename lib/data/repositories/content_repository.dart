@@ -313,17 +313,18 @@ class ContentRepository {
       '$sqlLanguageFunction(channels.name, categories.name)',
     );
     final count = countAll();
-    final query = _db.selectOnly(_db.channels).join([
-      _db.accountInnerJoin(
-        _db.categories,
-        _db.categories.id.equalsExp(_db.channels.categoryId) &
-            _db.categories.type.equalsExp(_db.channels.type),
-      ),
-    ])
-      ..addColumns([lang, count])
-      ..where(_db.channels.type.isIn(const ['movie', 'series']))
-      ..groupBy([lang])
-      ..orderBy([OrderingTerm(expression: count, mode: OrderingMode.desc)]);
+    final query =
+        _db.selectOnly(_db.channels).join([
+            _db.accountInnerJoin(
+              _db.categories,
+              _db.categories.id.equalsExp(_db.channels.categoryId) &
+                  _db.categories.type.equalsExp(_db.channels.type),
+            ),
+          ])
+          ..addColumns([lang, count])
+          ..where(_db.channels.type.isIn(const ['movie', 'series']))
+          ..groupBy([lang])
+          ..orderBy([OrderingTerm(expression: count, mode: OrderingMode.desc)]);
     final rows = await query.get();
     return [
       for (final r in rows)
@@ -1043,42 +1044,48 @@ class ContentRepository {
   Future<List<PendingWork>> pendingWorks({
     required int limit,
     Set<String> languages = const {},
+    bool tmdbMisses = false,
   }) async {
     final langs = languages
         .where((c) => RegExp(r'^[a-z]{2}$').hasMatch(c))
         .map((c) => "'$c'")
         .join(',');
-    final rows = await _db.customSelect(
-      'SELECT channels.work_key AS k, channels.type AS t, '
-      'MIN(channels.name) AS n, MAX(channels.year) AS y, '
-      'MAX(channels.genre) AS g, MAX(channels.director) AS d, '
-      'MAX(channels.cast) AS c, MAX(categories.name) AS cat, '
-      'MAX(CASE WHEN $sqlLanguageFunction(channels.name, categories.name) '
-      "IN (''${langs.isEmpty ? '' : ',$langs'}) THEN 1 ELSE 0 END) AS kept, "
-      'MAX(CAST(channels.added AS INTEGER)) AS a '
-      'FROM channels LEFT JOIN categories ON categories.id = channels.category_id '
-      'AND categories.type = channels.type '
-      'AND categories.account_id = channels.account_id '
-      "WHERE channels.account_id = ? AND channels.type IN ('movie','series') "
-      "AND channels.work_key IS NOT NULL AND channels.work_key != '' "
-      // Works the model didn't know (confidence 0) are asked again after
-      // 30 days — newer models learn recent releases.
-      'AND NOT EXISTS (SELECT 1 FROM work_enrichment w '
-      'WHERE w.work_key = channels.work_key AND (w.confidence > 0 '
-      'OR w.user_edited = 1 OR w.updated_at > ?)) '
-      'GROUP BY channels.work_key ORDER BY kept DESC, a DESC LIMIT ?',
-      variables: [
-        Variable.withInt(_db.accountScope ?? 0),
-        Variable.withInt(
-          DateTime.now()
-                  .subtract(const Duration(days: 30))
-                  .millisecondsSinceEpoch ~/
-              1000,
-        ),
-        Variable.withInt(limit),
-      ],
-      readsFrom: {_db.channels, _db.categories, _db.workEnrichment},
-    ).get();
+    final rows = await _db
+        .customSelect(
+          'SELECT channels.work_key AS k, channels.type AS t, '
+          'MIN(channels.name) AS n, MAX(channels.year) AS y, '
+          'MAX(channels.genre) AS g, MAX(channels.director) AS d, '
+          'MAX(channels.cast) AS c, MAX(categories.name) AS cat, '
+          'MAX(CASE WHEN $sqlLanguageFunction(channels.name, categories.name) '
+          "IN (''${langs.isEmpty ? '' : ',$langs'}) THEN 1 ELSE 0 END) AS kept, "
+          'MAX(CAST(channels.added AS INTEGER)) AS a '
+          'FROM channels LEFT JOIN categories ON categories.id = channels.category_id '
+          'AND categories.type = channels.type '
+          'AND categories.account_id = channels.account_id '
+          "WHERE channels.account_id = ? AND channels.type IN ('movie','series') "
+          "AND channels.work_key IS NOT NULL AND channels.work_key != '' "
+          // tmdbMisses: only works TMDB could not find (the AI fills those).
+          // Otherwise works never looked at; ones nobody knew (confidence 0)
+          // are asked again after 30 days — sources learn recent releases.
+          '${tmdbMisses ? 'AND EXISTS (SELECT 1 FROM work_enrichment w '
+                    'WHERE w.work_key = channels.work_key AND w.confidence = 0 '
+                    "AND w.user_edited = 0 AND w.model = 'tmdb' AND w.updated_at > ?) " : 'AND NOT EXISTS (SELECT 1 FROM work_enrichment w '
+                    'WHERE w.work_key = channels.work_key AND (w.confidence > 0 '
+                    'OR w.user_edited = 1 OR w.updated_at > ?)) '}'
+          'GROUP BY channels.work_key ORDER BY kept DESC, a DESC LIMIT ?',
+          variables: [
+            Variable.withInt(_db.accountScope ?? 0),
+            Variable.withInt(
+              DateTime.now()
+                      .subtract(const Duration(days: 30))
+                      .millisecondsSinceEpoch ~/
+                  1000,
+            ),
+            Variable.withInt(limit),
+          ],
+          readsFrom: {_db.channels, _db.categories, _db.workEnrichment},
+        )
+        .get();
     return [
       for (final r in rows)
         PendingWork(
@@ -1112,7 +1119,8 @@ class ContentRepository {
             in await (_db.select(_db.workEnrichment)..where(
                   (t) =>
                       t.workKey.isIn([for (final w in works) w.workKey.value]) &
-                      (t.userEdited.equals(true) | t.confidence.isBiggerThanValue(0)),
+                      (t.userEdited.equals(true) |
+                          t.confidence.isBiggerThanValue(0)),
                 ))
                 .get())
           w.workKey,
@@ -1146,15 +1154,19 @@ class ContentRepository {
 
   /// (enriched works, all works) of this account — for the progress card.
   Future<({int done, int total})> workEnrichmentCounts() async {
-    final r = await _db.customSelect(
-      'SELECT COUNT(DISTINCT channels.work_key) AS total, '
-      'COUNT(DISTINCT w.work_key) AS done FROM channels '
-      'LEFT JOIN work_enrichment w ON w.work_key = channels.work_key '
-      "WHERE channels.account_id = ? AND channels.type IN ('movie','series') "
-      "AND channels.work_key IS NOT NULL AND channels.work_key != ''",
-      variables: [Variable.withInt(_db.accountScope ?? 0)],
-      readsFrom: {_db.channels, _db.workEnrichment},
-    ).getSingle();
+    final r = await _db
+        .customSelect(
+          'SELECT COUNT(DISTINCT channels.work_key) AS total, '
+          // TMDB misses wait for the AI: not done yet.
+      "COUNT(DISTINCT CASE WHEN w.model = 'tmdb' AND w.confidence = 0 "
+      'THEN NULL ELSE w.work_key END) AS done FROM channels '
+          'LEFT JOIN work_enrichment w ON w.work_key = channels.work_key '
+          "WHERE channels.account_id = ? AND channels.type IN ('movie','series') "
+          "AND channels.work_key IS NOT NULL AND channels.work_key != ''",
+          variables: [Variable.withInt(_db.accountScope ?? 0)],
+          readsFrom: {_db.channels, _db.workEnrichment},
+        )
+        .getSingle();
     return (done: r.read<int>('done'), total: r.read<int>('total'));
   }
 
@@ -2000,7 +2012,6 @@ ContentRepository contentRepository(Ref ref) {
   );
 }
 
-
 /// A work that still needs AI knowledge, with what the provider knows.
 /// Next value for `work_enrichment.changed_at`: this device's clock in ms,
 /// but never behind a stamp already written, so a sync cursor can't skip
@@ -2100,6 +2111,8 @@ class PendingWork {
   final String? category;
 }
 
-List<String?> _workKeysFor(List<({String name, String type, String? year})> rows) => [
+List<String?> _workKeysFor(
+  List<({String name, String type, String? year})> rows,
+) => [
   for (final r in rows) workKeyFor(name: r.name, type: r.type, year: r.year),
 ];

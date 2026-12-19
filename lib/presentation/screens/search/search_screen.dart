@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:lifeostv/data/services/ai_cli_backend.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -143,8 +144,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       return;
     }
     final gemini = ref.read(geminiServiceProvider);
-    if (gemini == null) {
-      // No AI key — keep chip row hidden entirely.
+    // No AI key — keep chip row hidden entirely. Through Atölye a turn
+    // takes longer than typing does: no chips per keystroke there.
+    if (gemini == null || (gemini.usesCli && aiCliThroughAtolye)) {
       return;
     }
     setState(() => _loadingSuggestions = true);
@@ -299,8 +301,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       _searchOperation = operation;
       final aiResults = await operation.withDeadline(
         () => _runAiSearch(trimmed, requestId, gemini, plainAll),
-        // CLI turns are whole agent processes (≈5–15 s each).
-        Duration(seconds: gemini.usesCli ? 60 : 20),
+        // CLI turns are whole agent processes (≈5–15 s each; longer
+        // through Atölye on a phone).
+        gemini.interactiveDeadline(const Duration(seconds: 20)),
       );
       if (!mounted || requestId != _searchRequestId) {
         return;

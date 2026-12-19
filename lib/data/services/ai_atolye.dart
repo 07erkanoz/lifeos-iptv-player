@@ -68,6 +68,33 @@ abstract final class AtolyeAi {
     await p.remove(_portKey);
     await p.remove(_tokenKey);
     _agents = null;
+    await _dropShared();
+  }
+
+  // One connection, kept open: every new connection costs a handshake in
+  // which the bridge checks each agent's version — seconds on a phone.
+  static _Socket? _shared;
+  static Future<_Socket>? _opening;
+
+  static Future<_Socket> _socket() async {
+    final s = _shared;
+    final l = await link();
+    if (s != null &&
+        !s.isClosed &&
+        l != null &&
+        s.linkKey == '${l.port}:${l.token}') {
+      return s;
+    }
+    if (s != null) await _dropShared();
+    return _opening ??= _Socket.open()
+        .then((s) => _shared = s)
+        .whenComplete(() => _opening = null);
+  }
+
+  static Future<void> _dropShared() async {
+    final s = _shared;
+    _shared = null;
+    await s?.close();
   }
 
   /// Opens Atölye's screen asking for a key; null when it was given, else
@@ -85,6 +112,7 @@ abstract final class AtolyeAi {
         await p.setInt(_portKey, port);
         await p.setString(_tokenKey, token);
         _agents = null;
+        await _dropShared();
         return null;
       }
       return '${got['hata'] ?? 'Bağlantı kurulamadı.'}';
@@ -102,16 +130,17 @@ abstract final class AtolyeAi {
     if (!refresh && _agents != null) return _agents!;
     final found = <String, bool>{for (final a in agents) a: false};
     try {
-      final s = await _Socket.open();
-      try {
-        final list = s.hello['ajanlar'];
-        for (final a in list is List ? list : const []) {
-          if (a is Map && agents.contains(a['ad'])) {
-            found['${a['ad']}'] = a['kurulu'] == true && a['giris'] != false;
-          }
+      final before = _shared;
+      final s = await _socket();
+      final fresh = !identical(before, s);
+      // A new connection's greeting already lists them; else ask again.
+      final list = fresh || !refresh
+          ? s.hello['ajanlar']
+          : (await s.request('durum', const {}))['ajanlar'];
+      for (final a in list is List ? list : const []) {
+        if (a is Map && agents.contains(a['ad'])) {
+          found['${a['ad']}'] = a['kurulu'] == true && a['giris'] != false;
         }
-      } finally {
-        await s.close();
       }
     } catch (_) {}
     return _agents = found;
@@ -122,12 +151,8 @@ abstract final class AtolyeAi {
   static Future<Map<String, Object?>?> models(String agent) async {
     if (!agents.contains(agent)) return null;
     try {
-      final s = await _Socket.open();
-      try {
-        return await s.request('modeller', {'ajan': agent});
-      } finally {
-        await s.close();
-      }
+      final s = await _socket();
+      return await s.request('modeller', {'ajan': agent});
     } catch (_) {
       return null;
     }
@@ -143,7 +168,11 @@ abstract final class AtolyeAi {
     Duration timeout = const Duration(seconds: 90),
     Future<void>? cancel,
   }) async {
-    final s = await _Socket.open();
+    final s = await _socket();
+    final abilities = s.hello['yetenekler'];
+    if (abilities is List && abilities.contains('tek_tur')) {
+      return _oneShot(s, agent, prompt, model, effort, timeout, cancel);
+    }
     String? id;
     try {
       final opened = await s.request('oturum_ac', {
@@ -207,8 +236,54 @@ abstract final class AtolyeAi {
           await s.request('oturum_sil', {'oturum': id});
         } catch (_) {}
       }
-      await s.close();
     }
+  }
+}
+
+/// One lean turn (`tek_tur`): the CLI runs once with no tools, settings or
+/// MCP servers and the text comes back — no session to open, start cold
+/// and delete.
+Future<String> _oneShot(
+  _Socket s,
+  String agent,
+  String prompt,
+  String? model,
+  String? effort,
+  Duration timeout,
+  Future<void>? cancel,
+) async {
+  final no = s.nextNo;
+  var stopped = false;
+  unawaited(
+    cancel?.then((_) {
+      stopped = true;
+      // Stop the CLI too, then let the pending request fail.
+      unawaited(
+        s
+            .request('tek_tur_durdur', {
+              'hedef': no,
+            }, timeout: const Duration(seconds: 3))
+            .then((_) {}, onError: (_) {}),
+      );
+      s.abandon(no, const AtolyeFailure('cancelled'));
+    }),
+  );
+  try {
+    final r = await s.request('tek_tur', {
+      'ajan': agent,
+      'metin': prompt,
+      'model': ?model,
+      'effort': ?effort,
+      'sure': timeout.inSeconds,
+    }, timeout: timeout + const Duration(seconds: 15));
+    final text = r['metin'];
+    if (text is! String || text.trim().isEmpty) {
+      throw const AtolyeFailure('empty_response');
+    }
+    return text;
+  } on AtolyeFailure {
+    if (stopped) throw const AtolyeFailure('cancelled');
+    rethrow;
   }
 }
 
@@ -255,12 +330,13 @@ class _Socket {
     }
     final WebSocket ws;
     try {
-      ws = await WebSocket.connect('ws://127.0.0.1:${l.port}')
-          .timeout(const Duration(seconds: 8));
+      ws = await WebSocket.connect(
+        'ws://127.0.0.1:${l.port}',
+      ).timeout(const Duration(seconds: 8));
     } catch (_) {
       throw const AtolyeFailure('bridge_unreachable');
     }
-    final s = _Socket(ws);
+    final s = _Socket(ws)..linkKey = '${l.port}:${l.token}';
     try {
       s.hello = await s.request('hello', {'token': l.token});
     } on AtolyeFailure catch (e) {
@@ -295,7 +371,25 @@ class _Socket {
     if (!_closed.isCompleted) _closed.complete();
   }
 
-  Future<Map<String, Object?>> request(String op, Map<String, Object?> args) {
+  /// Number the next [request] will carry (to refer to it, e.g. to stop it).
+  int get nextNo => _no + 1;
+
+  bool get isClosed => _closed.isCompleted;
+
+  /// Port and key it was opened with: a new link needs a new connection.
+  String linkKey = '';
+
+  /// Gives up waiting for request [no] (its answer is ignored if it comes).
+  void abandon(int no, AtolyeFailure why) {
+    final c = _waiting.remove(no);
+    if (c != null && !c.isCompleted) c.completeError(why);
+  }
+
+  Future<Map<String, Object?>> request(
+    String op,
+    Map<String, Object?> args, {
+    Duration timeout = const Duration(seconds: 60),
+  }) {
     final no = ++_no;
     final c = _waiting[no] = Completer<Map<String, Object?>>();
     try {
@@ -305,7 +399,7 @@ class _Socket {
       return Future.error(const AtolyeFailure('closed'));
     }
     return c.future.timeout(
-      const Duration(seconds: 60),
+      timeout,
       onTimeout: () {
         _waiting.remove(no);
         throw const AtolyeFailure('timeout');

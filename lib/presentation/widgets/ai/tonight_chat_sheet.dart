@@ -329,7 +329,7 @@ class _TonightChatSheetState extends ConsumerState<TonightChatSheet> {
           tasteProfile: tasteProfile.toPromptJson(),
           currentEpisode: ref.read(chatEpisodeContextProvider)?.toPromptJson(),
         ),
-        const Duration(seconds: 20),
+        gemini.interactiveDeadline(const Duration(seconds: 20)),
       );
     }
 

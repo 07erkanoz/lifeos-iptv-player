@@ -32,7 +32,29 @@ class GeminiService {
   /// need a Gemini key — the CLIs can't do either.
   final AiCliBackend? _cli;
 
+  /// The same CLI with the model/effort picked for bulk jobs.
+  final AiCliBackend? _bulkCli;
+
   bool get usesCli => _cli != null;
+
+  /// How long an interactive turn may take: a phone starts the CLI cold
+  /// in Termux through Atölye, a desktop CLI is an agent process.
+  Duration interactiveDeadline(Duration api) => _cli == null
+      ? api
+      : aiCliThroughAtolye
+      ? const Duration(seconds: 120)
+      : const Duration(seconds: 60);
+
+  /// How many bulk batches may run at once.
+  int get bulkLanes => _cli != null ? AiCliBackend.maxParallel : 1;
+
+  /// Label of what answers bulk jobs.
+  String get bulkModelLabel {
+    final cli = _bulkCli ?? _cli;
+    if (cli == null) return modelLabel;
+    final effort = cli.effort == null ? '' : '@${cli.effort}';
+    return '${cli.provider.id}:${cli.model ?? 'default'}$effort';
+  }
 
   /// Provenance label stored with AI knowledge ("claude:sonnet",
   /// "gemini:gemini-3.8-flash").
@@ -44,6 +66,7 @@ class GeminiService {
     }
     return 'gemini:${AiModelPolicy.catalogEnrichment}';
   }
+
   bool get hasApiKey => _apiKey.isNotEmpty;
   bool get _canGenerate => _apiKey.isNotEmpty || _cli != null;
 
@@ -77,12 +100,13 @@ class GeminiService {
     required Map<String, dynamic> data,
     Options? options,
     bool allowCli = true,
+    bool bulk = false,
     Duration cliTimeout = const Duration(seconds: 60),
   }) async {
     if (_disposed) throw const AiRequestException('service_disposed');
     final operation = AiOperation.current;
     operation?.checkActive();
-    final cli = _cli;
+    final cli = bulk ? (_bulkCli ?? _cli) : _cli;
     if (cli != null &&
         allowCli &&
         path.endsWith(':generateContent') &&
@@ -192,17 +216,22 @@ class GeminiService {
   final Map<String, List<({int streamId, String reason})>> _curateCache = {};
   final Map<String, List<String>> _suggestCache = {};
 
-  GeminiService(this._apiKey, {Dio? dio, AiCliBackend? cli})
-    : _cli = cli,
-      _dio =
-          dio ??
-          Dio(
-            BaseOptions(
-              connectTimeout: const Duration(seconds: 10),
-              receiveTimeout: const Duration(seconds: 15),
-              validateStatus: (_) => true, // we surface non-200 ourselves
-            ),
-          );
+  GeminiService(
+    this._apiKey, {
+    Dio? dio,
+    AiCliBackend? cli,
+    AiCliBackend? bulkCli,
+  }) : _cli = cli,
+       _bulkCli = bulkCli,
+       _dio =
+           dio ??
+           Dio(
+             BaseOptions(
+               connectTimeout: const Duration(seconds: 10),
+               receiveTimeout: const Duration(seconds: 15),
+               validateStatus: (_) => true, // we surface non-200 ourselves
+             ),
+           );
 
   /// Insert into a bounded session cache, evicting the oldest entry
   /// once it's full (insertion order — good enough, this isn't a hot
@@ -3245,7 +3274,8 @@ Respond with JSON only, matching the schema:
     String targetLanguage = 'tr',
   }) => _jsonTurn(
     timeout: const Duration(seconds: 60),
-    system: """
+    system:
+        """
 You turn a viewer's request for a film/series list into catalogue filters.
 Return JSON only. Fields (omit what the request does not imply):
 - title: a short list title in language "$targetLanguage" (max 40 chars).
@@ -3305,7 +3335,8 @@ Return JSON only. Fields (omit what the request does not imply):
   }) => _jsonTurn(
     maxOutputTokens: 8192,
     timeout: const Duration(seconds: 150),
-    system: """
+    system:
+        """
 You build a film/series list from a viewer's catalogue. CANDIDATES_JSON
 holds only titles the viewer can watch; pick ONLY from it, by "id".
 Choose the $size best matches for REQUEST, best first, respecting every
@@ -3317,8 +3348,7 @@ matches. For each pick give a reason: one short phrase in language
 list title in "$targetLanguage". JSON only:
 {"title": "...", "items": [{"id": 12, "reason": "..."}]}
 """,
-    user:
-        'REQUEST: $request\nCANDIDATES_JSON: ${jsonEncode(candidates)}',
+    user: 'REQUEST: $request\nCANDIDATES_JSON: ${jsonEncode(candidates)}',
     schema: const {
       'type': 'OBJECT',
       'properties': {
@@ -3353,6 +3383,7 @@ list title in "$targetLanguage". JSON only:
         options: Options(receiveTimeout: const Duration(seconds: 90)),
         // ~60 items of structured JSON: a CLI turn takes 1–3 minutes.
         cliTimeout: const Duration(minutes: 5),
+        bulk: true,
         data: {
           'systemInstruction': {
             'parts': [
@@ -3395,7 +3426,8 @@ list title in "$targetLanguage". JSON only:
     }
   }
 
-  static String _workEnrichSystemPrompt(String lang) => '''
+  static String _workEnrichSystemPrompt(String lang) =>
+      '''
 You are a film and TV catalogue expert. For each item in ITEMS_JSON (an IPTV
 catalogue entry: noisy title, maybe year, provider category, genre, cast),
 identify the real work and describe it. Return {"results":[...]} with one
@@ -3623,6 +3655,10 @@ final geminiServiceProvider = Provider<GeminiService?>((ref) {
   final cliId = ref.watch(settingsProvider.select((s) => s.aiCliProvider));
   final cliModel = ref.watch(settingsProvider.select((s) => s.aiCliModel));
   final cliEffort = ref.watch(settingsProvider.select((s) => s.aiCliEffort));
+  final bulkModel = ref.watch(settingsProvider.select((s) => s.aiCliBulkModel));
+  final bulkEffort = ref.watch(
+    settingsProvider.select((s) => s.aiCliBulkEffort),
+  );
   final cliProvider = aiCliSupported
       ? AiCliProvider.fromId(cliId)
       : AiCliProvider.none;
@@ -3630,7 +3666,16 @@ final geminiServiceProvider = Provider<GeminiService?>((ref) {
       ? null
       : AiCliBackend(cliProvider, model: cliModel, effort: cliEffort);
   if (key.isEmpty && cli == null) return null;
-  final service = GeminiService(key, cli: cli);
+  final fast = aiCliBulkDefault(cliProvider);
+  final bulkCli = cli == null
+      ? null
+      : AiCliBackend(
+          cliProvider,
+          model: bulkModel ?? fast.model,
+          effort: bulkEffort ?? fast.effort,
+          bulk: true,
+        );
+  final service = GeminiService(key, cli: cli, bulkCli: bulkCli);
   ref.onDispose(service.dispose);
   return service;
 });

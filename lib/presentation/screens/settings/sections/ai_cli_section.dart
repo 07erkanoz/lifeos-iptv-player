@@ -129,12 +129,22 @@ class _AiCliSectionState extends ConsumerState<AiCliSection> {
   }
 
   /// Saves [provider]'s model and effort (null = the CLI's default).
-  void _choose(AiCliProvider provider, String? model, String? effort) {
+  void _choose(
+    AiCliProvider provider,
+    String? model,
+    String? effort, {
+    bool bulk = false,
+  }) {
     final settings = ref.read(settingsProvider);
     ref
         .read(settingsProvider.notifier)
         .updateSettings(
-          settings.withAiCliChoice(provider.id, model: model, effort: effort),
+          settings.withAiCliChoice(
+            provider.id,
+            model: model,
+            effort: effort,
+            bulk: bulk,
+          ),
         );
     setState(() => _result = null);
   }
@@ -175,15 +185,23 @@ class _AiCliSectionState extends ConsumerState<AiCliSection> {
   Widget _modelPicker(
     AiCliProvider current,
     AppLocalizations l10n,
-    Color secondary,
-  ) {
-    final model = ref.watch(settingsProvider.select((s) => s.aiCliModel));
-    final effort = ref.watch(settingsProvider.select((s) => s.aiCliEffort));
+    Color secondary, {
+    bool bulk = false,
+  }) {
+    final model = ref.watch(
+      settingsProvider.select((s) => bulk ? s.aiCliBulkModel : s.aiCliModel),
+    );
+    final effort = ref.watch(
+      settingsProvider.select((s) => bulk ? s.aiCliBulkEffort : s.aiCliEffort),
+    );
+    // Bulk jobs: "unset" is the CLI's fast default, not its own default.
+    final fast = aiCliBulkDefault(current);
     final catalog = _catalogFor == current ? _catalog : null;
     final turkish = Localizations.localeOf(context).languageCode == 'tr';
     final small = TextStyle(fontSize: 12, color: secondary);
 
     if (catalog == null) {
+      if (bulk) return const SizedBox.shrink();
       return Row(
         children: [
           const SizedBox(
@@ -199,15 +217,26 @@ class _AiCliSectionState extends ConsumerState<AiCliSection> {
 
     final info = catalog.find(model);
     final defaultInfo = catalog.defaultInfo;
-    final defaultName = defaultInfo?.label ?? catalog.defaultModel;
+    final fastInfo = bulk ? catalog.find(fast.model) : null;
+    final defaultName = bulk && fast.model != null
+        ? fastInfo?.label ?? fast.model
+        : defaultInfo?.label ?? catalog.defaultModel;
+    String defaultTitle(String? name) => bulk
+        ? l10n.aiCliBulkFast(name ?? l10n.aiCliDefault)
+        : name == null
+        ? l10n.aiCliDefault
+        : l10n.aiCliDefaultNamed(name);
     // Antigravity takes model and effort as one id: no effort without a
     // model.
+    final effectiveModel = (model ?? '').isEmpty && bulk ? fast.model : model;
     final effortNeedsModel =
-        current == AiCliProvider.antigravity && (model ?? '').isEmpty;
+        current == AiCliProvider.antigravity && (effectiveModel ?? '').isEmpty;
     final efforts = effortNeedsModel
         ? const <String>[]
-        : catalog.effortsFor(model);
-    final defaultEffort = (model ?? '').isEmpty
+        : catalog.effortsFor(effectiveModel);
+    final defaultEffort = bulk && fast.effort != null
+        ? fast.effort
+        : (model ?? '').isEmpty
         ? catalog.defaultEffort ?? defaultInfo?.defaultEffort
         : info?.defaultEffort ?? catalog.defaultEffort;
 
@@ -237,7 +266,7 @@ class _AiCliSectionState extends ConsumerState<AiCliSection> {
           children: [
             Expanded(
               child: DropdownButtonFormField<String>(
-                key: ValueKey('model-${current.id}'),
+                key: ValueKey('model-${current.id}-$bulk'),
                 // The listed id: a saved 'Sonnet' matches 'sonnet'.
                 initialValue: info?.id ?? model ?? '',
                 isExpanded: true,
@@ -249,9 +278,7 @@ class _AiCliSectionState extends ConsumerState<AiCliSection> {
                 ),
                 selectedItemBuilder: (_) => [
                   Text(
-                    defaultName == null
-                        ? l10n.aiCliDefault
-                        : l10n.aiCliDefaultNamed(defaultName),
+                    defaultTitle(defaultName),
                     overflow: TextOverflow.ellipsis,
                   ),
                   for (final m in catalog.models)
@@ -263,13 +290,7 @@ class _AiCliSectionState extends ConsumerState<AiCliSection> {
                     ),
                 ],
                 items: [
-                  item(
-                    '',
-                    defaultName == null
-                        ? l10n.aiCliDefault
-                        : l10n.aiCliDefaultNamed(defaultName),
-                    null,
-                  ),
+                  item('', defaultTitle(defaultName), null),
                   for (final m in catalog.models)
                     item(m.id, m.label, m.description),
                   if (model != null && info == null)
@@ -277,37 +298,40 @@ class _AiCliSectionState extends ConsumerState<AiCliSection> {
                 ],
                 onChanged: (v) {
                   final next = (v ?? '').isEmpty ? null : v;
+                  final nextModel = next == null && bulk ? fast.model : next;
                   final allowed =
-                      current == AiCliProvider.antigravity && next == null
+                      current == AiCliProvider.antigravity && nextModel == null
                       ? const <String>[]
-                      : catalog.effortsFor(next);
+                      : catalog.effortsFor(nextModel);
                   // Keep the effort only if the new model takes it.
                   _choose(
                     current,
                     next,
                     effort != null && allowed.contains(effort) ? effort : null,
+                    bulk: bulk,
                   );
                 },
               ),
             ),
-            IconButton(
-              tooltip: MaterialLocalizations.of(
-                context,
-              ).refreshIndicatorSemanticLabel,
-              icon: _loadingCatalog
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.refresh, size: 18),
-              onPressed: _loadingCatalog
-                  ? null
-                  : () => _loadCatalog(refresh: true),
-            ),
+            if (!bulk)
+              IconButton(
+                tooltip: MaterialLocalizations.of(
+                  context,
+                ).refreshIndicatorSemanticLabel,
+                icon: _loadingCatalog
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.refresh, size: 18),
+                onPressed: _loadingCatalog
+                    ? null
+                    : () => _loadCatalog(refresh: true),
+              ),
           ],
         ),
-        if (catalog.error != null) ...[
+        if (!bulk && catalog.error != null) ...[
           const SizedBox(height: 6),
           Text(
             catalog.error == 'atolye_no_list'
@@ -328,20 +352,26 @@ class _AiCliSectionState extends ConsumerState<AiCliSection> {
             children: [
               ChoiceChip(
                 label: Text(
-                  defaultEffort == null
+                  bulk
+                      ? l10n.aiCliBulkFast(
+                          defaultEffort == null
+                              ? l10n.aiCliDefault
+                              : effortLabel(defaultEffort, turkish: turkish),
+                        )
+                      : defaultEffort == null
                       ? l10n.aiCliDefault
                       : l10n.aiCliDefaultNamed(
                           effortLabel(defaultEffort, turkish: turkish),
                         ),
                 ),
                 selected: effort == null,
-                onSelected: (_) => _choose(current, model, null),
+                onSelected: (_) => _choose(current, model, null, bulk: bulk),
               ),
               for (final e in efforts)
                 ChoiceChip(
                   label: Text(effortLabel(e, turkish: turkish)),
                   selected: effort == e,
-                  onSelected: (_) => _choose(current, model, e),
+                  onSelected: (_) => _choose(current, model, e, bulk: bulk),
                 ),
               // A saved effort this model no longer lists stays visible.
               if (effort != null && !efforts.contains(effort))
@@ -404,8 +434,9 @@ class _AiCliSectionState extends ConsumerState<AiCliSection> {
                 ),
               ),
               IconButton(
-                tooltip: MaterialLocalizations.of(context)
-                    .refreshIndicatorSemanticLabel,
+                tooltip: MaterialLocalizations.of(
+                  context,
+                ).refreshIndicatorSemanticLabel,
                 icon: const Icon(Icons.refresh, size: 18),
                 onPressed: _detect,
               ),
@@ -492,6 +523,20 @@ class _AiCliSectionState extends ConsumerState<AiCliSection> {
             if (current != AiCliProvider.none) ...[
               const SizedBox(height: 14),
               _modelPicker(current, l10n, secondary),
+              const SizedBox(height: 16),
+              const Divider(height: 1),
+              const SizedBox(height: 12),
+              Text(
+                l10n.aiCliBulkTitle,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                l10n.aiCliBulkHint,
+                style: TextStyle(fontSize: 12, color: secondary, height: 1.4),
+              ),
+              const SizedBox(height: 12),
+              _modelPicker(current, l10n, secondary, bulk: true),
               const SizedBox(height: 12),
               Align(
                 alignment: AlignmentDirectional.centerStart,

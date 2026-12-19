@@ -1,3 +1,4 @@
-- Reworked AI settings: for Claude Code, Codex and Antigravity the model and reasoning effort are now picked from a list read live from the CLI itself. Each CLI keeps its own choice, so switching back restores it.
-- The chosen effort is passed to each CLI the way it expects (Claude --effort, Codex reasoning effort, Antigravity model level, Atölye on Android).
-- New start-up animation: a cinematic dark backdrop, a self-drawing logo, energy traces and light effects. Sized to the screen and sharp everywhere (phone, TV, 4K monitor); now animated on Android TV too.
+- Catalogue knowledge now comes from TMDB: each film and series' genres, director, cast, franchise and its order, age rating and summary arrive free and within minutes. The AI only handles titles TMDB cannot find.
+- A separate model and effort for bulk jobs (fast by default: Claude Sonnet · Low); the assistant keeps your own choice.
+- Android (Atölye): the assistant and search no longer wait behind the background catalogue job; one connection to the bridge is kept open and Atölye's new lean single-turn path is used when available, so answers arrive much faster.
+- Short timeouts that ended in "Couldn't reach the assistant" are longer on phones.

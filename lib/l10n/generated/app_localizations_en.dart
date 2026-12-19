@@ -1789,7 +1789,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get worksDescription =>
-      'The selected model works out each film and series\' genres, mood, franchise, content warnings and a short summary. All copies of the same title (4K, [TR], [DE]) share one record; the genre filter, recommendations and search use it.';
+      'Each film and series\' genres, director, cast, franchise, age rating and summary come from TMDB (free and fast). What TMDB cannot find is completed by the selected AI. All copies of the same title (4K, [TR], [DE]) share one record; the genre filter, recommendations and search use it.';
 
   @override
   String worksProgress(int done, int total) {
@@ -1949,4 +1949,34 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get aiCliEffortNeedsModel =>
       'Pick a model first to choose Antigravity\'s effort.';
+
+  @override
+  String get aiCliBulkTitle => 'Bulk jobs (catalogue knowledge)';
+
+  @override
+  String get aiCliBulkHint =>
+      'Thousands of titles are processed one by one; a fast model and low effort here turn hours into minutes. The assistant keeps the choice above.';
+
+  @override
+  String aiCliBulkFast(String name) {
+    return 'Fast ($name)';
+  }
+
+  @override
+  String get worksSourceTmdb => 'Source: TMDB';
+
+  @override
+  String worksSourceTmdbAi(String source) {
+    return 'Source: TMDB · not found: $source';
+  }
+
+  @override
+  String get worksStageTmdb => 'Fetching from TMDB';
+
+  @override
+  String get worksStageAi => 'Completing the rest with AI';
+
+  @override
+  String get worksTmdbFailed =>
+      'Could not reach TMDB; check the connection and try again.';
 }

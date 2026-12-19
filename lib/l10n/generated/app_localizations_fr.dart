@@ -1801,7 +1801,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get worksDescription =>
-      'Seçili model her film ve dizinin türünü, ruh halini, serisini, içerik uyarılarını ve kısa özetini çıkarır. Aynı eserin tüm kopyaları (4K, [TR], [DE]) tek kaydı paylaşır; tür filtresi, öneriler ve arama bu bilgiyi kullanır.';
+      'Her film ve dizinin türü, yönetmeni, oyuncuları, serisi, yaş sınırı ve özeti TMDB\'den alınır (ücretsiz ve hızlı). TMDB\'de bulunamayanları seçili yapay zekâ tamamlar. Aynı eserin tüm kopyaları (4K, [TR], [DE]) tek kaydı paylaşır; tür filtresi, öneriler ve arama bu bilgiyi kullanır.';
 
   @override
   String worksProgress(int done, int total) {
@@ -1961,4 +1961,34 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get aiCliEffortNeedsModel =>
       'Antigravity\'de düşünme düzeyi seçmek için önce bir model seçin.';
+
+  @override
+  String get aiCliBulkTitle => 'Toplu işler (katalog bilgisi)';
+
+  @override
+  String get aiCliBulkHint =>
+      'Binlerce yapım tek tek işlenir; burada hızlı bir model ve düşük efor işi saatler yerine dakikalara indirir. Asistan yukarıdaki seçimi kullanmaya devam eder.';
+
+  @override
+  String aiCliBulkFast(String name) {
+    return 'Hızlı ($name)';
+  }
+
+  @override
+  String get worksSourceTmdb => 'Kaynak: TMDB';
+
+  @override
+  String worksSourceTmdbAi(String source) {
+    return 'Kaynak: TMDB · bulunamayanlar: $source';
+  }
+
+  @override
+  String get worksStageTmdb => 'TMDB\'den alınıyor';
+
+  @override
+  String get worksStageAi => 'Bulunamayanlar yapay zekâ ile tamamlanıyor';
+
+  @override
+  String get worksTmdbFailed =>
+      'TMDB\'ye ulaşılamadı; internet bağlantısını kontrol edip yeniden deneyin.';
 }

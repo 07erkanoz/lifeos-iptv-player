@@ -84,7 +84,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build windows --release --build-name=${{ needs.version.outputs.version }} --build-number=${{ needs.version.outputs.build }}
+      - run: flutter build windows --release --build-name=${{ needs.version.outputs.version }} --build-number=${{ needs.version.outputs.build }} --dart-define=TMDB_TOKEN=${{ secrets.TMDB_TOKEN }}
       - name: Kurulum programını oluştur
         shell: pwsh
         run: |
@@ -120,7 +120,7 @@ jobs:
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev \
             liblzma-dev imagemagick libmpv-dev
       - run: flutter pub get
-      - run: flutter build linux --release --build-name=${{ needs.version.outputs.version }} --build-number=${{ needs.version.outputs.build }}
+      - run: flutter build linux --release --build-name=${{ needs.version.outputs.version }} --build-number=${{ needs.version.outputs.build }} --dart-define=TMDB_TOKEN=${{ secrets.TMDB_TOKEN }}
       - name: Linux paketini oluştur
         run: bash packaging/linux/make-release.sh
       - name: Paketten kurulumu dene
@@ -164,7 +164,7 @@ jobs:
       # signing, which the check below refuses.
       - run: test -f android/key.properties
       - run: flutter pub get
-      - run: flutter build apk --release --build-name=${{ needs.version.outputs.version }} --build-number=${{ needs.version.outputs.build }}
+      - run: flutter build apk --release --build-name=${{ needs.version.outputs.version }} --build-number=${{ needs.version.outputs.build }} --dart-define=TMDB_TOKEN=${{ secrets.TMDB_TOKEN }}
       # A package signed with the debug key could not update the one people
       # have: it must be the release key's.
       - name: İmzayı denetle

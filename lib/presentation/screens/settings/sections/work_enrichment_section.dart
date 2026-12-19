@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lifeostv/config/theme.dart';
 import 'package:lifeostv/data/services/ai_cli_backend.dart';
 import 'package:lifeostv/data/services/gemini_service.dart';
+import 'package:lifeostv/data/services/tmdb_service.dart';
 import 'package:lifeostv/data/services/work_enrichment_runner.dart';
 import 'package:lifeostv/l10n/generated/app_localizations.dart';
 import 'package:lifeostv/presentation/state/settings_provider.dart';
@@ -39,11 +40,17 @@ class _WorkEnrichmentSectionState extends ConsumerState<WorkEnrichmentSection> {
     final cli = AiCliProvider.fromId(
       ref.watch(settingsProvider.select((x) => x.aiCliProvider)),
     );
-    final source = gemini == null
+    final tmdb = ref.watch(tmdbServiceProvider);
+    final ai = gemini == null
         ? null
         : gemini.usesCli
         ? cli.label
         : 'Gemini API';
+    final source = tmdb != null
+        ? (ai == null ? l10n.worksSourceTmdb : l10n.worksSourceTmdbAi(ai))
+        : ai == null
+        ? null
+        : l10n.worksSource(ai);
     final progress = s.total == 0 ? 0.0 : s.done / s.total;
     final remaining = s.remaining;
 
@@ -93,6 +100,9 @@ class _WorkEnrichmentSectionState extends ConsumerState<WorkEnrichmentSection> {
             const SizedBox(height: 6),
             Text(
               [
+                if (s.running && s.stage == 'tmdb') l10n.worksStageTmdb,
+                if (s.running && s.stage == 'ai' && tmdb != null)
+                  l10n.worksStageAi,
                 l10n.worksProgress(s.done.clamp(0, s.total), s.total),
                 if (s.running && remaining != null)
                   l10n.worksRemaining(_fmt(l10n, remaining)),
@@ -106,6 +116,8 @@ class _WorkEnrichmentSectionState extends ConsumerState<WorkEnrichmentSection> {
             Text(
               s.error == 'no_key'
                   ? l10n.worksNeedsModel
+                  : s.error == 'tmdb'
+                  ? l10n.worksTmdbFailed
                   : l10n.worksFailed(s.error!),
               style: const TextStyle(fontSize: 12, color: Colors.redAccent),
             ),
@@ -115,9 +127,7 @@ class _WorkEnrichmentSectionState extends ConsumerState<WorkEnrichmentSection> {
             children: [
               Expanded(
                 child: Text(
-                  source == null
-                      ? l10n.worksNeedsModel
-                      : l10n.worksSource(source),
+                  source ?? l10n.worksNeedsModel,
                   style: TextStyle(fontSize: 12, color: secondary),
                 ),
               ),
@@ -135,7 +145,7 @@ class _WorkEnrichmentSectionState extends ConsumerState<WorkEnrichmentSection> {
                 )
               else
                 FilledButton.icon(
-                  onPressed: gemini == null
+                  onPressed: gemini == null && tmdb == null
                       ? null
                       : () => ref.read(workEnrichmentProvider.notifier).start(),
                   icon: const Icon(Icons.play_arrow, size: 18),

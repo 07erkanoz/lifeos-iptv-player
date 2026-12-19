@@ -646,7 +646,7 @@
   "updateNeedsPermission": "Allow this app to install apps, then press \"Download and install\" again.",
   "updateLinuxStore": "On Linux, LifeOS Mağaza or the package manager installs the update.",
   "worksTitle": "Catalogue knowledge (AI)",
-  "worksDescription": "The selected model works out each film and series' genres, mood, franchise, content warnings and a short summary. All copies of the same title (4K, [TR], [DE]) share one record; the genre filter, recommendations and search use it.",
+  "worksDescription": "Each film and series' genres, director, cast, franchise, age rating and summary come from TMDB (free and fast). What TMDB cannot find is completed by the selected AI. All copies of the same title (4K, [TR], [DE]) share one record; the genre filter, recommendations and search use it.",
   "worksProgress": "{done} / {total} titles",
   "@worksProgress": { "placeholders": { "done": { "type": "int" }, "total": { "type": "int" } } },
   "worksRemaining": "~{time} left",
@@ -700,5 +700,15 @@
   "aiCliModelsAtolyeOld": "Atölye does not share its model list; it appears once Atölye is updated.",
   "aiCliModelNotListed": "{name} (not listed)",
   "@aiCliModelNotListed": {"placeholders": {"name": {"type": "String"}}},
-  "aiCliEffortNeedsModel": "Pick a model first to choose Antigravity's effort."
+  "aiCliEffortNeedsModel": "Pick a model first to choose Antigravity's effort.",
+  "aiCliBulkTitle": "Bulk jobs (catalogue knowledge)",
+  "aiCliBulkHint": "Thousands of titles are processed one by one; a fast model and low effort here turn hours into minutes. The assistant keeps the choice above.",
+  "aiCliBulkFast": "Fast ({name})",
+  "@aiCliBulkFast": {"placeholders": {"name": {"type": "String"}}},
+  "worksSourceTmdb": "Source: TMDB",
+  "worksSourceTmdbAi": "Source: TMDB · not found: {source}",
+  "@worksSourceTmdbAi": {"placeholders": {"source": {"type": "String"}}},
+  "worksStageTmdb": "Fetching from TMDB",
+  "worksStageAi": "Completing the rest with AI",
+  "worksTmdbFailed": "Could not reach TMDB; check the connection and try again."
 }

@@ -12,6 +12,7 @@ class FakeBridge {
   final ops = <Map<String, dynamic>>[];
   String token = 'iptv-key';
   bool askTool = true;
+  bool oneShot = false;
 
   int get port => server.port;
 
@@ -32,12 +33,15 @@ class FakeBridge {
               return;
             }
             reply({
+              if (oneShot) 'yetenekler': ['tek_tur'],
               'ajanlar': [
                 {'ad': 'claude', 'kurulu': true, 'giris': true},
                 {'ad': 'codex', 'kurulu': true, 'giris': false},
                 {'ad': 'opencode', 'kurulu': true},
               ],
             });
+          case 'tek_tur':
+            reply({'metin': 'answer to ${m['metin']} (${m['model']}/${m['effort']})'});
           case 'oturum_ac':
             reply({
               'oturum': {'id': 's1'},
@@ -95,6 +99,17 @@ void main() {
   test('streamed parts are joined', () async {
     bridge.askTool = false;
     expect(await AtolyeAi.ask('codex', 'x'), 'Let me check.\n\n{"ok": true}');
+  });
+
+  test('lean one-shot turns over one kept connection', () async {
+    bridge.oneShot = true;
+    final a = await AtolyeAi.ask('claude', 'q1', model: 'sonnet', effort: 'low');
+    final b = await AtolyeAi.ask('claude', 'q2');
+    expect(a, 'answer to q1 (sonnet/low)');
+    expect(b, 'answer to q2 (null/null)');
+    final names = [for (final o in bridge.ops) o['op']];
+    expect(names.where((n) => n == 'hello').length, 1);
+    expect(names, isNot(contains('oturum_ac')));
   });
 
   test('which agents can answer', () async {
